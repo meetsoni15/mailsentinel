@@ -110,3 +110,17 @@ type ReputationProvider interface {
 	// RateLimit returns the provider's rate-limiting configuration.
 	RateLimit() RateLimit
 }
+
+// RDAPClient retrieves domain and IP registration metadata via RDAP.
+type RDAPClient interface {
+	// LookupDomain queries RDAP registration metadata for a domain.
+	LookupDomain(ctx context.Context, domain string) (*RDAPInfo, error)
+
+	// LookupIP queries RDAP network/ASN metadata for an IP address.
+	LookupIP(ctx context.Context, ip string) (*IPNetworkInfo, error)
+}
+
+// DisposableChecker checks whether a domain belongs to a disposable email service.
+type DisposableChecker interface {
+	IsDisposable(ctx context.Context, domain string) bool
+}

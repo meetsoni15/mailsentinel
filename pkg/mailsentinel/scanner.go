@@ -16,11 +16,13 @@ import (
 // Scanner is the primary entry point for MailSentinel intelligence checks.
 // It is safe for concurrent use by multiple goroutines.
 type Scanner struct {
-	cfg       *scannerConfig
-	resolver  DNSResolver
-	closers   []io.Closer
-	closed    atomic.Bool
-	closeOnce sync.Once
+	cfg               *scannerConfig
+	resolver          DNSResolver
+	disposableChecker DisposableChecker
+	scoring           *ScoringEngine
+	closers           []io.Closer
+	closed            atomic.Bool
+	closeOnce         sync.Once
 }
 
 // New creates a new Scanner with the given options.
@@ -32,7 +34,10 @@ func New(opts ...Option) (*Scanner, error) {
 		}
 	}
 
-	s := &Scanner{cfg: cfg}
+	s := &Scanner{
+		cfg:     cfg,
+		scoring: NewScoringEngine(cfg.scoringWeights, cfg.providerWeights),
+	}
 
 	if cfg.customResolver != nil {
 		s.resolver = cfg.customResolver
@@ -50,6 +55,12 @@ func New(opts ...Option) (*Scanner, error) {
 
 	if cfg.cache != nil {
 		s.resolver = newCachedResolver(s.resolver, cfg.cache, 5*time.Minute)
+	}
+
+	if cfg.disposableChecker != nil {
+		s.disposableChecker = cfg.disposableChecker
+	} else {
+		s.disposableChecker = NewDisposableList(cfg.extraDisposable...)
 	}
 
 	return s, nil
@@ -78,6 +89,13 @@ func (s *Scanner) checkClosed() error {
 
 func (s *Scanner) withTimeout(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(ctx, s.cfg.timeout)
+}
+
+func (s *Scanner) isDisposable(ctx context.Context, domain string) bool {
+	if s.disposableChecker == nil {
+		return isDisposableDomain(domain)
+	}
+	return s.disposableChecker.IsDisposable(ctx, domain)
 }
 
 func normalizeDomain(raw string) (string, error) {
@@ -118,7 +136,8 @@ func (s *Scanner) CheckEmail(ctx context.Context, email string) (*EmailCheckResu
 	return res, nil
 }
 
-// CheckDomain performs a domain check including DNS resolution and security state.
+// CheckDomain performs a domain check including DNS resolution, nameserver/MX
+// infrastructure checks, optional RDAP lookup, and security scoring.
 func (s *Scanner) CheckDomain(ctx context.Context, rawDomain string) (*DomainCheckResult, error) {
 	if err := s.checkClosed(); err != nil {
 		return nil, err
@@ -179,38 +198,97 @@ func (s *Scanner) CheckDomain(ctx context.Context, rawDomain string) (*DomainChe
 		})
 	}
 
+	isDisp := s.isDisposable(ctx, domain)
+	if isDisp {
+		findings = append(findings, Finding{
+			ID:          "domain_disposable_provider",
+			Category:    CategoryDomain,
+			Severity:    SeverityHigh,
+			Title:       "Disposable email domain",
+			Description: "Domain is listed as a known disposable email provider.",
+			Confidence:  0.95,
+			Timestamp:   now,
+		})
+	}
+
+	if sim := detectSimilarDomains(domain); len(sim) > 0 {
+		findings = append(findings, Finding{
+			ID:          "domain_lookalike_similarity",
+			Category:    CategoryDomain,
+			Severity:    SeverityMedium,
+			Title:       "Lookalike domain similarity detected",
+			Description: fmt.Sprintf("Domain '%s' is typographically similar to '%s' (similarity %.0f%%).", domain, sim[0].Domain, sim[0].Similarity*100),
+			Confidence:  0.8,
+			Timestamp:   now,
+		})
+	}
+
 	dnssec := false
 	if s.cfg.dnssecCheck {
 		dnssec, _ = s.resolver.HasDNSSEC(ctx, domain)
 	}
 
-	scoreVal := 100.0
-	for _, f := range findings {
-		scoreVal -= f.Severity.Weight()
+	signalsTotal := 3 // DNS, DNSSEC, RDAP
+	signalsAvailable := 2
+	var rdapInfo *RDAPInfo
+	var limitations []string
+
+	if s.cfg.rdapClient != nil {
+		info, rErr := s.cfg.rdapClient.LookupDomain(ctx, domain)
+		if rErr == nil && info != nil {
+			rdapInfo = info
+			signalsAvailable++
+			if info.RegistrationDate != nil && info.DomainAgeDays >= 0 {
+				if info.DomainAgeDays < 30 {
+					findings = append(findings, Finding{
+						ID:          "domain_newly_registered_critical",
+						Category:    CategoryDomain,
+						Severity:    SeverityHigh,
+						Title:       "Very newly registered domain (<30 days)",
+						Description: fmt.Sprintf("RDAP registration date indicates this domain is %d days old.", info.DomainAgeDays),
+						Evidence: []Evidence{{
+							Source:    "rdap",
+							Key:       "registration_date",
+							Value:     info.RegistrationDate.Format(time.RFC3339),
+							Timestamp: now,
+						}},
+						Confidence: 0.9,
+						Timestamp:  now,
+					})
+				} else if info.DomainAgeDays < 90 {
+					findings = append(findings, Finding{
+						ID:          "domain_newly_registered",
+						Category:    CategoryDomain,
+						Severity:    SeverityMedium,
+						Title:       "Recently registered domain (<90 days)",
+						Description: fmt.Sprintf("RDAP registration date indicates this domain is %d days old.", info.DomainAgeDays),
+						Confidence:  0.85,
+						Timestamp:   now,
+					})
+				}
+			}
+		} else if rErr != nil {
+			limitations = append(limitations, "RDAP lookup unavailable: "+rErr.Error())
+		}
 	}
-	if scoreVal < 0 {
-		scoreVal = 0
-	}
+
+	score := s.scoring.ScoreFindings(ScoreDomainSecurity, findings, signalsAvailable, signalsTotal)
 
 	result := &DomainCheckResult{
 		Domain:         domain,
 		Exists:         exists,
 		DNS:            *dns,
 		DNSSEC:         dnssec,
-		IsDisposable:   isDisposableDomain(domain),
+		RDAP:           rdapInfo,
+		IsDisposable:   isDisp,
 		IsFreeProvider: defaultFreeProviders[domain],
 		Findings:       findings,
-		Score: Score{
-			Value:       scoreVal,
-			Category:    ScoreDomainSecurity,
-			Confidence:  0.8,
-			Explanation: fmt.Sprintf("Domain security evaluation completed (score: %.0f/100).", scoreVal),
-			Timestamp:   now,
-		},
+		Score:          score,
 		Metadata: CheckMetadata{
 			CheckedAt:   now,
 			DurationMs:  time.Since(start).Milliseconds(),
 			DNSResolver: s.cfg.dnsServer,
+			Limitations: limitations,
 		},
 	}
 
@@ -221,7 +299,8 @@ func (s *Scanner) CheckDomain(ctx context.Context, rawDomain string) (*DomainChe
 	return result, nil
 }
 
-// CheckIP performs reverse DNS and forward-confirmed rDNS verification on an IP.
+// CheckIP performs reverse DNS, forward-confirmed rDNS, concurrent DNSBL lookups,
+// optional RDAP network/ASN resolution, and optional reputation provider queries.
 func (s *Scanner) CheckIP(ctx context.Context, ip string) (*IPCheckResult, error) {
 	if err := s.checkClosed(); err != nil {
 		return nil, err
@@ -238,6 +317,10 @@ func (s *Scanner) CheckIP(ctx context.Context, ip string) (*IPCheckResult, error
 	}
 
 	var findings []Finding
+	var limitations []string
+	signalsTotal := 3 // rDNS, DNSBLs, RDAP/Reputation
+	signalsAvailable := 1
+
 	ptrs, _ := s.resolver.LookupPTR(ctx, ip)
 	fcrdns := false
 
@@ -289,30 +372,67 @@ func (s *Scanner) CheckIP(ctx context.Context, ip string) (*IPCheckResult, error
 		})
 	}
 
-	score := 100.0
-	if len(ptrs) == 0 {
-		score -= 20
-	} else if !fcrdns {
-		score -= 10
+	// DNSBL lookups
+	var blacklists []BlacklistResult
+	listedCount := 0
+	if len(s.cfg.dnsbls) > 0 {
+		signalsAvailable++
+		blResults, blFindings := s.checkDNSBLs(ctx, ip, s.cfg.dnsbls)
+		blacklists = blResults
+		findings = append(findings, blFindings...)
+		for _, b := range blResults {
+			if b.Listed {
+				listedCount++
+			}
+		}
 	}
 
+	// Optional RDAP IP network/ASN metadata
+	var netInfo *IPNetworkInfo
+	var asnInfo *ASNInfo
+	if s.cfg.rdapClient != nil {
+		if info, err := s.cfg.rdapClient.LookupIP(ctx, ip); err == nil && info != nil {
+			netInfo = info
+			asnInfo = info.ASN
+			signalsAvailable++
+		} else if err != nil {
+			limitations = append(limitations, "IP RDAP lookup unavailable: "+err.Error())
+		}
+	}
+
+	// Optional threat intel providers
+	var repResult *ReputationResult
+	var repFindings []Finding
+	if s.cfg.reputationChecks && len(s.cfg.providers) > 0 {
+		if r, err := s.CheckReputation(ctx, ip); err == nil {
+			repResult = r
+			repFindings = r.Findings
+			findings = append(findings, r.Findings...)
+		}
+	}
+
+	classification := classifyIP(listedCount, repFindings)
+	score := s.scoring.ScoreFindings(ScoreIPReputation, findings, signalsAvailable, signalsTotal)
+
 	result := &IPCheckResult{
-		IP:         ip,
-		Version:    version,
-		ReverseDNS: ptrs,
-		FCrDNS:     fcrdns,
-		Findings:   findings,
-		Score: Score{
-			Value:       score,
-			Category:    ScoreIPReputation,
-			Confidence:  0.7,
-			Explanation: "IP infrastructure validation completed.",
-			Timestamp:   now,
-		},
+		IP:             ip,
+		Version:        version,
+		Classification: classification,
+		ReverseDNS:     ptrs,
+		FCrDNS:         fcrdns,
+		ASN:            asnInfo,
+		Network:        netInfo,
+		Blacklists:     blacklists,
+		BlacklistCount: listedCount,
+		TotalChecked:   len(blacklists),
+		Reputation:     repResult,
+		Findings:       findings,
+		Score:          score,
 		Metadata: CheckMetadata{
 			CheckedAt:   now,
 			DurationMs:  time.Since(start).Milliseconds(),
 			DNSResolver: s.cfg.dnsServer,
+			Limitations: limitations,
 		},
 	}
 
@@ -482,8 +602,11 @@ func (s *Scanner) CheckReputation(ctx context.Context, target string) (*Reputati
 	now := time.Now().UTC()
 	var allFindings []Finding
 	var providerResults []ProviderResult
+	var providerNames []string
+	availableCount := 0
 
 	for _, p := range s.cfg.providers {
+		providerNames = append(providerNames, p.Name())
 		if !p.Available() {
 			providerResults = append(providerResults, ProviderResult{
 				Provider:  p.Name(),
@@ -511,41 +634,31 @@ func (s *Scanner) CheckReputation(ctx context.Context, target string) (*Reputati
 		if err != nil {
 			pr.Error = err.Error()
 		} else {
+			availableCount++
 			pr.Findings = findings
 			allFindings = append(allFindings, findings...)
 		}
 		providerResults = append(providerResults, pr)
 	}
 
-	scoreVal := 100.0
-	for _, f := range allFindings {
-		scoreVal -= f.Severity.Weight()
-	}
-	if scoreVal < 0 {
-		scoreVal = 0
-	}
+	score := s.scoring.ScoreFindings(ScoreThreatIntelligence, allFindings, availableCount, len(s.cfg.providers))
 
-	result := &ReputationResult{
+	return &ReputationResult{
 		Target:    target,
 		Findings:  allFindings,
 		Providers: providerResults,
-		Score: Score{
-			Value:       scoreVal,
-			Category:    ScoreThreatIntelligence,
-			Confidence:  0.8,
-			Explanation: "Threat intelligence queries completed.",
-			Timestamp:   now,
-		},
+		Score:     score,
 		Metadata: CheckMetadata{
 			CheckedAt:  now,
 			DurationMs: time.Since(start).Milliseconds(),
+			Providers:  providerNames,
 		},
-	}
-
-	return result, nil
+	}, nil
 }
 
-// AnalyzeDomain performs a complete domain intelligence analysis.
+// AnalyzeDomain performs a complete domain intelligence analysis combining
+// DNS, RDAP, authentication (SPF, DMARC, BIMI, MTA-STS, TLS-RPT), and
+// threat intelligence into explainable category and overall scores.
 func (s *Scanner) AnalyzeDomain(ctx context.Context, rawDomain string) (*DomainAnalysis, error) {
 	if err := s.checkClosed(); err != nil {
 		return nil, err
@@ -560,73 +673,77 @@ func (s *Scanner) AnalyzeDomain(ctx context.Context, rawDomain string) (*DomainA
 	start := time.Now()
 	now := time.Now().UTC()
 	var allFindings []Finding
+	categoryScores := make(map[ScoreCategory]Score)
 
 	domCheck, err := s.CheckDomain(ctx, domain)
 	if err != nil {
 		return nil, err
 	}
 	allFindings = append(allFindings, domCheck.Findings...)
+	categoryScores[ScoreDomainSecurity] = domCheck.Score
 
 	auth := &AuthenticationResult{}
+	var authFindings []Finding
+	authSignals := 0
 
 	if spfRes, err := s.analyzeSPF(ctx, domain); err == nil {
 		auth.SPF = spfRes
+		authSignals++
+		authFindings = append(authFindings, spfRes.Findings...)
 		allFindings = append(allFindings, spfRes.Findings...)
 	}
 
 	if dmarcRes, err := s.analyzeDMARC(ctx, domain); err == nil {
 		auth.DMARC = dmarcRes
+		authSignals++
+		authFindings = append(authFindings, dmarcRes.Findings...)
 		allFindings = append(allFindings, dmarcRes.Findings...)
 	}
 
 	if bimiRes, err := s.analyzeBIMI(ctx, domain); err == nil {
 		auth.BIMI = bimiRes
 	}
-
 	if mtastsRes, err := s.analyzeMTASTS(ctx, domain); err == nil {
 		auth.MTASTS = mtastsRes
 	}
-
 	if tlsrptRes, err := s.analyzeTLSRPT(ctx, domain); err == nil {
 		auth.TLSRPT = tlsrptRes
 	}
 
+	categoryScores[ScoreAuthentication] = s.scoring.ScoreFindings(ScoreAuthentication, authFindings, authSignals, 2)
+
 	var repRes *ReputationResult
+	var providersUsed []string
 	if s.cfg.reputationChecks && len(s.cfg.providers) > 0 {
 		if r, err := s.CheckReputation(ctx, domain); err == nil {
 			repRes = r
+			providersUsed = r.Metadata.Providers
 			allFindings = append(allFindings, r.Findings...)
+			categoryScores[ScoreThreatIntelligence] = r.Score
 		}
 	}
 
-	score := 100.0
-	for _, f := range allFindings {
-		score -= f.Severity.Weight()
-	}
-	if score < 0 {
-		score = 0
-	}
+	overall := s.scoring.ComputeOverall(categoryScores)
+	categoryScores[ScoreOverall] = overall
 
 	analysis := &DomainAnalysis{
 		Domain:         domain,
 		DNS:            domCheck.DNS,
 		DNSSEC:         domCheck.DNSSEC,
 		Authentication: auth,
+		RDAP:           domCheck.RDAP,
 		Reputation:     repRes,
 		IsDisposable:   domCheck.IsDisposable,
 		IsFreeProvider: domCheck.IsFreeProvider,
 		Findings:       allFindings,
-		Score: Score{
-			Value:       score,
-			Category:    ScoreDomainSecurity,
-			Confidence:  0.85,
-			Explanation: fmt.Sprintf("Domain security posture score: %.0f/100.", score),
-			Timestamp:   now,
-		},
+		Score:          overall,
+		CategoryScores: categoryScores,
 		Metadata: CheckMetadata{
 			CheckedAt:   now,
 			DurationMs:  time.Since(start).Milliseconds(),
 			DNSResolver: s.cfg.dnsServer,
+			Providers:   providersUsed,
+			Limitations: domCheck.Metadata.Limitations,
 		},
 	}
 
@@ -658,6 +775,11 @@ func (s *Scanner) AnalyzeEmail(ctx context.Context, email string) (*EmailAnalysi
 	if emailRes.SyntaxValid && lookupDomain != "" {
 		if domAnalysis, err := s.AnalyzeDomain(ctx, lookupDomain); err == nil {
 			analysis.DomainAnalysis = domAnalysis
+			if domAnalysis.CategoryScores != nil {
+				domAnalysis.CategoryScores[ScoreEmailQuality] = emailRes.Score
+				domAnalysis.Score = s.scoring.ComputeOverall(domAnalysis.CategoryScores)
+				domAnalysis.CategoryScores[ScoreOverall] = domAnalysis.Score
+			}
 		}
 	}
 

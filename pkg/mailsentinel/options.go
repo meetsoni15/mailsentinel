@@ -8,15 +8,22 @@ type Option func(*scannerConfig) error
 
 // scannerConfig holds all configurable settings for a Scanner instance.
 type scannerConfig struct {
-	timeout          time.Duration
-	dnsServer        string
-	customResolver   DNSResolver
-	reputationChecks bool
-	concurrency      int
-	cache            CacheBackend
-	storage          StorageBackend
-	providers        []ReputationProvider
-	dnssecCheck      bool
+	timeout           time.Duration
+	dnsServer         string
+	customResolver    DNSResolver
+	reputationChecks  bool
+	concurrency       int
+	cache             CacheBackend
+	storage           StorageBackend
+	providers         []ReputationProvider
+	providerWeights   map[string]float64
+	rdapClient        RDAPClient
+	disposableChecker DisposableChecker
+	extraDisposable   []string
+	dnsbls            []DNSBLConfig
+	dnsblsConfigured  bool
+	scoringWeights    ScoringWeights
+	dnssecCheck       bool
 }
 
 // defaultConfig returns sensible defaults.
@@ -26,6 +33,8 @@ func defaultConfig() *scannerConfig {
 		dnsServer:        "", // use system resolver
 		reputationChecks: false,
 		concurrency:      10,
+		dnsbls:           DefaultDNSBLs(),
+		scoringWeights:   DefaultScoringWeights(),
 		dnssecCheck:      true,
 	}
 }
@@ -116,6 +125,59 @@ func WithProviders(providers ...ReputationProvider) Option {
 func WithDNSSEC(enabled bool) Option {
 	return func(c *scannerConfig) error {
 		c.dnssecCheck = enabled
+		return nil
+	}
+}
+
+// WithRDAPClient configures an RDAPClient for domain registration and IP network lookups.
+func WithRDAPClient(client RDAPClient) Option {
+	return func(c *scannerConfig) error {
+		c.rdapClient = client
+		return nil
+	}
+}
+
+// WithDisposableChecker overrides the default disposable domain detector.
+func WithDisposableChecker(checker DisposableChecker) Option {
+	return func(c *scannerConfig) error {
+		c.disposableChecker = checker
+		return nil
+	}
+}
+
+// WithExtraDisposableDomains adds additional domains to the built-in disposable list.
+func WithExtraDisposableDomains(domains ...string) Option {
+	return func(c *scannerConfig) error {
+		c.extraDisposable = append(c.extraDisposable, domains...)
+		return nil
+	}
+}
+
+// WithDNSBLs overrides the list of DNSBL zones queried during CheckIP.
+// Pass an empty slice to disable DNSBL lookups.
+func WithDNSBLs(zones []DNSBLConfig) Option {
+	return func(c *scannerConfig) error {
+		c.dnsbls = append([]DNSBLConfig(nil), zones...)
+		c.dnsblsConfigured = true
+		return nil
+	}
+}
+
+// WithScoringWeights customizes the composite weights used by the scoring engine.
+func WithScoringWeights(w ScoringWeights) Option {
+	return func(c *scannerConfig) error {
+		c.scoringWeights = w
+		return nil
+	}
+}
+
+// WithProviderWeights sets reliability weights (0.0-1.0) per provider name.
+func WithProviderWeights(weights map[string]float64) Option {
+	return func(c *scannerConfig) error {
+		c.providerWeights = make(map[string]float64, len(weights))
+		for k, v := range weights {
+			c.providerWeights[k] = v
+		}
 		return nil
 	}
 }

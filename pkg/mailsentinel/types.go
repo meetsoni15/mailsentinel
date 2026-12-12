@@ -479,16 +479,40 @@ type BlacklistResult struct {
 	Reference  string `json:"reference,omitempty"`
 }
 
+// IPClassification distinguishes observed IP risk tiers so a single DNSBL
+// listing is not conflated with confirmed malicious activity.
+type IPClassification string
+
+const (
+	IPClassClean              IPClassification = "clean"
+	IPClassListed             IPClassification = "listed"
+	IPClassSuspicious         IPClassification = "suspicious"
+	IPClassConfirmedMalicious IPClassification = "confirmed_malicious"
+)
+
+// IPNetworkInfo holds network/ASN metadata retrieved via RDAP or similar registry sources.
+type IPNetworkInfo struct {
+	IP          string   `json:"ip"`
+	ASN         *ASNInfo `json:"asn,omitempty"`
+	NetworkCIDR string   `json:"network_cidr,omitempty"`
+	Country     string   `json:"country,omitempty"`
+	RIR         string   `json:"rir,omitempty"`
+	Name        string   `json:"name,omitempty"`
+}
+
 // IPCheckResult contains the complete analysis of an IP address.
 type IPCheckResult struct {
 	IP             string            `json:"ip"`
 	Version        int               `json:"version"` // 4 or 6
+	Classification IPClassification  `json:"classification"`
 	ReverseDNS     []string          `json:"reverse_dns,omitempty"`
 	FCrDNS         bool              `json:"fcrdns"`
 	ASN            *ASNInfo          `json:"asn,omitempty"`
+	Network        *IPNetworkInfo    `json:"network,omitempty"`
 	Blacklists     []BlacklistResult `json:"blacklists,omitempty"`
 	BlacklistCount int               `json:"blacklist_count"`
 	TotalChecked   int               `json:"total_checked"`
+	Reputation     *ReputationResult `json:"reputation,omitempty"`
 	Findings       []Finding         `json:"findings"`
 	Score          Score             `json:"score"`
 	Metadata       CheckMetadata     `json:"metadata"`
@@ -539,17 +563,44 @@ type ReputationResult struct {
 // DomainAnalysis is the full intelligence report for a domain. It combines
 // domain checks, authentication analysis, and reputation data.
 type DomainAnalysis struct {
-	Domain         string                `json:"domain"`
-	DNS            DNSRecords            `json:"dns"`
-	DNSSEC         bool                  `json:"dnssec"`
-	Authentication *AuthenticationResult `json:"authentication,omitempty"`
-	RDAP           *RDAPInfo             `json:"rdap,omitempty"`
-	Reputation     *ReputationResult     `json:"reputation,omitempty"`
-	IsDisposable   bool                  `json:"is_disposable"`
-	IsFreeProvider bool                  `json:"is_free_provider"`
-	Findings       []Finding             `json:"findings"`
-	Score          Score                 `json:"score"`
-	Metadata       CheckMetadata         `json:"metadata"`
+	Domain         string                  `json:"domain"`
+	DNS            DNSRecords              `json:"dns"`
+	DNSSEC         bool                    `json:"dnssec"`
+	Authentication *AuthenticationResult   `json:"authentication,omitempty"`
+	RDAP           *RDAPInfo               `json:"rdap,omitempty"`
+	Reputation     *ReputationResult       `json:"reputation,omitempty"`
+	IsDisposable   bool                    `json:"is_disposable"`
+	IsFreeProvider bool                    `json:"is_free_provider"`
+	Findings       []Finding               `json:"findings"`
+	Score          Score                   `json:"score"`
+	CategoryScores map[ScoreCategory]Score `json:"category_scores,omitempty"`
+	Metadata       CheckMetadata           `json:"metadata"`
+}
+
+// DNSBLConfig describes a DNS-based blacklist zone to query for IP checks.
+type DNSBLConfig struct {
+	Name      string `json:"name"`
+	Zone      string `json:"zone"`
+	Reference string `json:"reference,omitempty"`
+}
+
+// ScoringWeights configures category weights when calculating an overall score.
+type ScoringWeights struct {
+	EmailQuality       float64 `json:"email_quality" yaml:"email_quality"`
+	DomainSecurity     float64 `json:"domain_security" yaml:"domain_security"`
+	IPReputation       float64 `json:"ip_reputation" yaml:"ip_reputation"`
+	Authentication     float64 `json:"authentication" yaml:"authentication"`
+	ThreatIntelligence float64 `json:"threat_intelligence" yaml:"threat_intelligence"`
+}
+
+// ScoreDelta captures the historical difference between two scores.
+type ScoreDelta struct {
+	Category        ScoreCategory `json:"category"`
+	Current         float64       `json:"current"`
+	Previous        float64       `json:"previous"`
+	Delta           float64       `json:"delta"`
+	Direction       string        `json:"direction"` // improved, degraded, unchanged
+	ConfidenceDelta float64       `json:"confidence_delta"`
 }
 
 // EmailAnalysis is the full intelligence report for an email address.

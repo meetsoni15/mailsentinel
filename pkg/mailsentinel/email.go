@@ -99,7 +99,7 @@ func (s *Scanner) checkEmailAddress(ctx context.Context, rawEmail string) (*Emai
 		})
 	}
 
-	if isDisposableDomain(domain) || (result.ASCIIDomain != "" && isDisposableDomain(result.ASCIIDomain)) {
+	if s.isDisposable(ctx, domain) || (result.ASCIIDomain != "" && s.isDisposable(ctx, result.ASCIIDomain)) {
 		result.IsDisposable = true
 		result.Findings = append(result.Findings, Finding{
 			ID:          "email_disposable_domain",
