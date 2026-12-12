@@ -1,0 +1,58 @@
+# Binaries
+/bin/
+/dist/
+/mailsentinel
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test
+*.test
+*.out
+coverage.txt
+coverage.html
+cpu.prof
+mem.prof
+*.prof
+
+# Build
+/build/
+/vendor/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+*.env
+
+# Data
+*.db
+*.sqlite
+data/
+
+# Docker
+docker-compose.override.yml
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+
+# Logs
+*.log
+logs/
+
+# Generated
+docs/openapi-generated/
