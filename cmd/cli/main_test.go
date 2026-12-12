@@ -69,6 +69,8 @@ func (s *stubResolver) HasDNSSEC(_ context.Context, _ string) (bool, error) {
 
 func newTestApp() *app {
 	return &app{
+		enableRDAP:  false,
+		enableDNSBL: true,
 		newScanner: func(opts []ms.Option) (*ms.Scanner, error) {
 			opts = append(opts, ms.WithCustomResolver(&stubResolver{}))
 			return ms.New(opts...)
@@ -142,8 +144,23 @@ func TestCLI_FormatsAndCommands(t *testing.T) {
 		if err := cmd.Execute(); err != nil {
 			t.Fatalf("Execute failed: %v", err)
 		}
-		if !strings.Contains(out.String(), "FCrDNS Valid:   true") {
-			t.Errorf("expected FCrDNS Valid: true, got:\n%s", out.String())
+		if !strings.Contains(out.String(), "FCrDNS Valid:   true") || !strings.Contains(out.String(), "Classification: clean") {
+			t.Errorf("expected FCrDNS and Classification in output, got:\n%s", out.String())
+		}
+	})
+
+	t.Run("report text shows category scores", func(t *testing.T) {
+		a := newTestApp()
+		cmd := a.newRootCmd()
+		var out bytes.Buffer
+		cmd.SetOut(&out)
+		cmd.SetArgs([]string{"report", "example.com"})
+
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("Execute failed: %v", err)
+		}
+		if !strings.Contains(out.String(), "Category Scores:") {
+			t.Errorf("expected Category Scores in report output, got:\n%s", out.String())
 		}
 	})
 

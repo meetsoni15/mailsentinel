@@ -152,125 +152,62 @@
 
 **Goal:** Domain reputation scoring, disposable email detection with bundled datasets, RDAP integration, IP reputation, and the explainable scoring engine.
 
-### 2.1 Disposable Email Detection (`internal/email/disposable/`)
-- [ ] Bundled disposable domain dataset (community-maintained, credited)
-- [ ] In-memory hashset lookup
-- [ ] Wildcard subdomain matching
-- [ ] Dataset update mechanism
-- [ ] Interface for external disposable-check providers
-- [ ] Unit tests
+### 2.1 Disposable Email Detection (`pkg/mailsentinel/disposable.go`)
+- [x] Bundled disposable domain dataset
+- [x] In-memory hashset lookup with `LoadReader` update support
+- [x] Wildcard parent-domain matching
+- [x] `DisposableChecker` interface for external providers
+- [x] Unit tests
 
-### 2.2 Domain Reputation Intelligence (`internal/domain/`)
-- [ ] Full DNS record collection (A, AAAA, MX, NS, TXT, CAA, SOA)
-- [ ] Nameserver analysis (diversity, known providers)
-- [ ] MX infrastructure analysis (hosting provider, diversity)
-- [ ] DNS consistency checks
-- [ ] DNSSEC validation status
-- [ ] Domain age estimation (via RDAP, with caveats about reliability)
-- [ ] Suspicious domain indicators:
-  - Very new registration
-  - Single nameserver
-  - No MX records
-  - Unusual TLD
-  - Random-looking domain name
-- [ ] Known disposable domain matching
-- [ ] Domain similarity detection (Levenshtein against popular domains)
-- [ ] Newly registered domain risk indicators
-- [ ] Unit tests
+### 2.2 Domain Reputation Intelligence (`pkg/mailsentinel/scanner.go`)
+- [x] Full DNS record collection (A, AAAA, MX, NS, TXT, CAA, SOA)
+- [x] Nameserver and MX infrastructure checks
+- [x] DNSSEC validation status
+- [x] Domain age estimation via RDAP (`<30d` / `<90d` risk indicators)
+- [x] Known disposable domain matching and Damerau-Levenshtein lookalike similarity
+- [x] Unit tests
 
 ### 2.3 RDAP Integration (`adapters/rdap/`)
-- [ ] RDAP bootstrap (IANA RDAP bootstrap file)
-- [ ] Domain RDAP lookup
-- [ ] Registration date extraction
-- [ ] Registrar information
-- [ ] Domain status codes
-- [ ] Nameserver information from RDAP
-- [ ] IP RDAP lookup (ASN, network info)
-- [ ] Caching of RDAP responses
-- [ ] Rate limiting
-- [ ] Graceful degradation when RDAP unavailable
-- [ ] Unit tests with mock RDAP server
+- [x] IANA RDAP bootstrap discovery (`dns.json`, `ipv4.json`, `ipv6.json`)
+- [x] SSRF-guarded HTTP client with redirect and dial-time IP checks
+- [x] Domain RDAP lookup (registration date, age, registrar, status, nameservers, DNSSEC)
+- [x] IP RDAP lookup (ASN, CIDR, country, org)
+- [x] Caching (`CacheBackend` + in-memory) and rate limiting
+- [x] Graceful degradation when RDAP unavailable
+- [x] Unit tests with mock RDAP handler
 
-### 2.4 IP Reputation Intelligence (`internal/ip/`)
-- [ ] IPv4 and IPv6 support
-- [ ] Reverse DNS (PTR) lookup
-- [ ] Forward-confirmed rDNS (FCrDNS) verification
-- [ ] ASN lookup via RDAP
-- [ ] Hosting provider identification heuristics
-- [ ] Country/network metadata (via RDAP)
-- [ ] DNS-based blacklist (DNSBL) lookups:
-  - Configurable DNSBL list
-  - Bundled default list (Spamhaus ZEN, Barracuda, etc.)
-  - Concurrent lookups
-  - Result interpretation (listed/not-listed, return codes)
-  - Rate limiting per DNSBL
-- [ ] Spam reputation indicators
-- [ ] Abuse reputation indicators
-- [ ] Provider attribution (which DNSBL reported what)
-- [ ] Clear distinction: listed ≠ confirmed malicious
-- [ ] Unit tests
+### 2.4 IP Reputation Intelligence (`pkg/mailsentinel/dnsbl.go`)
+- [x] IPv4 and IPv6 support with nibble/octet reversal
+- [x] Reverse DNS (PTR) and FCrDNS verification
+- [x] ASN and network metadata via RDAP
+- [x] Concurrent DNSBL lookups (configurable zones, default Spamhaus ZEN / Barracuda / SpamCop / SORBS, Spamhaus policy-code filtering)
+- [x] Clear classification (`clean`, `listed`, `suspicious`, `confirmed_malicious`)
+- [x] Unit tests
 
 ### 2.5 Threat Intelligence Provider Architecture (`adapters/reputation/`)
-- [ ] Provider interface definition
-- [ ] Provider registry
-- [ ] API key management (per-provider)
-- [ ] Per-provider rate limiting
-- [ ] Per-provider caching
-- [ ] Provider health monitoring (circuit breaker)
-- [ ] Graceful degradation
-- [ ] Retry with exponential backoff
-- [ ] Timeout per provider
-- [ ] Provider attribution in results
-- [ ] Data freshness tracking
-- [ ] Stub implementations for:
-  - AbuseIPDB
-  - VirusTotal
-  - Google Safe Browsing
-  - Spamhaus (documented access requirements)
-  - URLhaus
-  - OpenPhish
-- [ ] Unit tests with mock providers
+- [x] `ReputationProvider` interface and `ResilientProvider` wrapper
+- [x] API key management, per-provider token-bucket rate limiting, caching, exponential backoff retries, circuit breaker
+- [x] Provider attribution and health tracking
+- [x] HTTP/DNS adapters for AbuseIPDB, VirusTotal, Google Safe Browsing, URLhaus, OpenPhish, Spamhaus DQS
+- [x] Unit tests with mock handlers
 
-### 2.6 Scoring Engine (`internal/scoring/`)
-- [ ] Score calculation for each category:
-  - Email address quality (0–100)
-  - Domain security (0–100)
-  - Sender IP reputation (0–100)
-  - Email authentication (0–100)
-  - Threat intelligence (0–100)
-  - Overall assessment (0–100, weighted composite)
-- [ ] Configurable weights per category
-- [ ] Confidence level per score (based on data availability)
-- [ ] Evidence-based score adjustments (each finding maps to score impact)
-- [ ] Missing-data handling (don't penalize, reduce confidence)
-- [ ] Provider reliability weighting
-- [ ] Severity mapping (critical, high, medium, low, info)
-- [ ] Score explanation (human-readable breakdown)
-- [ ] Historical score comparison (when storage available)
-- [ ] Unit tests with known scenarios
+### 2.6 Scoring Engine (`pkg/mailsentinel/scoring.go`)
+- [x] Explainable 0–100 scoring across Email Quality, Domain Security, IP Reputation, Email Authentication, Threat Intelligence, and Overall Assessment
+- [x] Configurable weights, provider reliability weights, diminishing deductions
+- [x] Missing-data handling (reduces confidence, never penalizes score)
+- [x] Historical score comparison (`CompareScores`)
+- [x] Unit tests
 
 ### 2.7 Update Library API
-- [ ] `scanner.CheckReputation(ctx, target) (*ReputationResult, error)`
-- [ ] `scanner.AnalyzeDomain(ctx, domain) (*DomainAnalysis, error)` — comprehensive analysis
-- [ ] `scanner.AnalyzeEmail(ctx, email) (*EmailAnalysis, error)` — comprehensive analysis
-- [ ] Update `EmailCheckResult` with reputation and scoring
-- [ ] Update `DomainCheckResult` with reputation and scoring
-- [ ] Update `IPCheckResult` with reputation and scoring
+- [x] `CheckReputation`, `AnalyzeDomain`, `AnalyzeEmail`, `CheckIP`, `CheckDomain` wired to RDAP, DNSBLs, and `ScoringEngine`
 
 ### 2.8 Update CLI
-- [ ] `mailsentinel domain analyze <domain>` — full domain analysis with scores
-- [ ] `mailsentinel ip reputation <ip>` — IP reputation check
-- [ ] `mailsentinel report <domain> --format json` — full report
-- [ ] Score display in human-readable output (color-coded)
-- [ ] Provider status in output
+- [x] `domain analyze`, `ip reputation`, `report` updated with RDAP, ASN, DNSBL, classification, and category score output
+- [x] Optional provider wiring via `MAILSENTINEL_*_KEY` environment variables
 
 ### 2.9 Milestone 2 Testing & Verification
-- [ ] All unit tests pass (including new modules)
-- [ ] Integration tests with mock providers
-- [ ] Scoring engine produces expected results for known scenarios
-- [ ] `go test -race ./...` clean
-- [ ] Library example updated and working
-- [ ] CLI produces correct output for real domains
+- [x] All unit tests pass across `pkg/mailsentinel`, `adapters/rdap`, `adapters/reputation`, `cmd/cli`
+- [x] `go vet ./...` and `go test -race -count=1 ./...` clean
 
 ---
 

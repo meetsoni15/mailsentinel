@@ -16,6 +16,8 @@ import (
 	"github.com/spf13/cobra"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/meetsoni15/mailsentinel/adapters/rdap"
+	"github.com/meetsoni15/mailsentinel/adapters/reputation"
 	ms "github.com/meetsoni15/mailsentinel/pkg/mailsentinel"
 )
 
@@ -41,19 +43,25 @@ type cliConfig struct {
 	Timeout     int    `yaml:"timeout"`
 	Format      string `yaml:"format"`
 	FailOnRisk  bool   `yaml:"fail_on_risk"`
+	RDAP        *bool  `yaml:"rdap"`
+	DNSBL       *bool  `yaml:"dnsbl"`
 }
 
 type app struct {
-	cfgPath    string
-	outputFmt  string
-	dnsServer  string
-	timeoutSec int
-	failOnRisk bool
-	newScanner func([]ms.Option) (*ms.Scanner, error)
+	cfgPath     string
+	outputFmt   string
+	dnsServer   string
+	timeoutSec  int
+	failOnRisk  bool
+	enableRDAP  bool
+	enableDNSBL bool
+	newScanner  func([]ms.Option) (*ms.Scanner, error)
 }
 
 func main() {
 	a := &app{
+		enableRDAP:  true,
+		enableDNSBL: true,
 		newScanner: func(opts []ms.Option) (*ms.Scanner, error) {
 			return ms.New(opts...)
 		},
@@ -87,6 +95,8 @@ authentication (SPF, DKIM, DMARC, BIMI, MTA-STS, TLS-RPT).`,
 	rootCmd.PersistentFlags().StringVar(&a.dnsServer, "dns-resolver", "", "Custom DNS resolver address (e.g., 1.1.1.1:53)")
 	rootCmd.PersistentFlags().IntVar(&a.timeoutSec, "timeout", 15, "Lookup timeout in seconds")
 	rootCmd.PersistentFlags().BoolVar(&a.failOnRisk, "fail-on-risk", false, "Exit with code 2 when high/critical findings or invalid targets are observed")
+	rootCmd.PersistentFlags().BoolVar(&a.enableRDAP, "rdap", a.enableRDAP, "Enable RDAP registration and ASN lookups")
+	rootCmd.PersistentFlags().BoolVar(&a.enableDNSBL, "dnsbl", a.enableDNSBL, "Enable DNSBL lookups for IP checks")
 
 	rootCmd.AddCommand(
 		a.newEmailCmd(),
@@ -145,6 +155,12 @@ func (a *app) loadConfig(cmd *cobra.Command) error {
 	if !flags.Changed("fail-on-risk") && fileCfg.FailOnRisk {
 		a.failOnRisk = true
 	}
+	if !flags.Changed("rdap") && fileCfg.RDAP != nil {
+		a.enableRDAP = *fileCfg.RDAP
+	}
+	if !flags.Changed("dnsbl") && fileCfg.DNSBL != nil {
+		a.enableDNSBL = *fileCfg.DNSBL
+	}
 
 	switch strings.ToLower(a.outputFmt) {
 	case "text", "json", "yaml", "csv":
@@ -155,13 +171,55 @@ func (a *app) loadConfig(cmd *cobra.Command) error {
 }
 
 func (a *app) getScanner() (*ms.Scanner, error) {
+	timeout := time.Duration(a.timeoutSec) * time.Second
 	opts := []ms.Option{
-		ms.WithTimeout(time.Duration(a.timeoutSec) * time.Second),
+		ms.WithTimeout(timeout),
 	}
 	if a.dnsServer != "" {
 		opts = append(opts, ms.WithDNSResolver(a.dnsServer))
 	}
+	if a.enableRDAP {
+		opts = append(opts, ms.WithRDAPClient(rdap.NewClient(rdap.WithTimeout(timeout))))
+	}
+	if !a.enableDNSBL {
+		opts = append(opts, ms.WithDNSBLs(nil))
+	}
+
+	if providers := loadConfiguredProviders(timeout, a.dnsServer); len(providers) > 0 {
+		opts = append(opts, ms.WithProviders(providers...), ms.WithReputationChecks(true))
+	}
+
 	return a.newScanner(opts)
+}
+
+func loadConfiguredProviders(timeout time.Duration, dnsServer string) []ms.ReputationProvider {
+	var providers []ms.ReputationProvider
+	wrap := func(p ms.ReputationProvider) ms.ReputationProvider {
+		return reputation.WrapResilient(p, reputation.ResilientConfig{
+			CacheTTL: 15 * time.Minute,
+		})
+	}
+
+	if k := os.Getenv("MAILSENTINEL_ABUSEIPDB_KEY"); k != "" {
+		providers = append(providers, wrap(reputation.NewAbuseIPDB(k, timeout)))
+	}
+	if k := os.Getenv("MAILSENTINEL_VIRUSTOTAL_KEY"); k != "" {
+		providers = append(providers, wrap(reputation.NewVirusTotal(k, timeout)))
+	}
+	if k := os.Getenv("MAILSENTINEL_SAFEBROWSING_KEY"); k != "" {
+		providers = append(providers, wrap(reputation.NewSafeBrowsing(k, timeout)))
+	}
+	if k := os.Getenv("MAILSENTINEL_URLHAUS_KEY"); k != "" {
+		providers = append(providers, wrap(reputation.NewURLhaus(k, timeout)))
+	}
+	if k := os.Getenv("MAILSENTINEL_SPAMHAUS_DQS_KEY"); k != "" {
+		var rOpts []ms.ResolverOption
+		if dnsServer != "" {
+			rOpts = append(rOpts, ms.WithServerAddr(dnsServer))
+		}
+		providers = append(providers, wrap(reputation.NewSpamhausDQS(k, ms.NewDefaultResolver(rOpts...))))
+	}
+	return providers
 }
 
 func (a *app) writeOutput(w io.Writer, data any, csvRows [][]string, textFn func(io.Writer)) error {
@@ -564,9 +622,22 @@ func (a *app) newIPCmd() *cobra.Command {
 		if err := a.writeOutput(cmd.OutOrStdout(), res, findingsToCSV(res.IP, res.Findings), func(w io.Writer) {
 			fmt.Fprintf(w, "\n=== IP Intelligence: %s ===\n", res.IP)
 			fmt.Fprintf(w, "Version:        IPv%d\n", res.Version)
+			fmt.Fprintf(w, "Classification: %s\n", res.Classification)
 			fmt.Fprintf(w, "Reverse DNS:    %s\n", strings.Join(res.ReverseDNS, ", "))
 			fmt.Fprintf(w, "FCrDNS Valid:   %v\n", res.FCrDNS)
-			fmt.Fprintf(w, "Score:          %.0f/100\n", res.Score.Value)
+			if res.ASN != nil {
+				fmt.Fprintf(w, "ASN:            AS%d %s (%s)\n", res.ASN.Number, res.ASN.Name, res.ASN.Country)
+			}
+			if res.Network != nil && res.Network.NetworkCIDR != "" {
+				fmt.Fprintf(w, "Network CIDR:   %s\n", res.Network.NetworkCIDR)
+			}
+			fmt.Fprintf(w, "DNSBLs Listed:  %d/%d\n", res.BlacklistCount, res.TotalChecked)
+			for _, bl := range res.Blacklists {
+				if bl.Listed {
+					fmt.Fprintf(w, "  - [LISTED] %s (%s): %s\n", bl.Provider, bl.ReturnCode, bl.Reason)
+				}
+			}
+			fmt.Fprintf(w, "Score:          %.0f/100 (Confidence: %.0f%%)\n", res.Score.Value, res.Score.Confidence*100)
 			printFindingsText(w, res.Findings)
 			fmt.Fprintln(w)
 		}); err != nil {
@@ -618,10 +689,25 @@ func (a *app) runDomainReport(cmd *cobra.Command, domain string) error {
 
 	if err := a.writeOutput(cmd.OutOrStdout(), res, findingsToCSV(res.Domain, res.Findings), func(w io.Writer) {
 		fmt.Fprintf(w, "\n=== MailSentinel Security Report: %s ===\n", res.Domain)
-		fmt.Fprintf(w, "Overall Posture Score: %.0f/100\n", res.Score.Value)
+		fmt.Fprintf(w, "Overall Posture Score: %.0f/100 (Confidence: %.0f%%)\n", res.Score.Value, res.Score.Confidence*100)
 		fmt.Fprintf(w, "Disposable Domain:     %v\n", res.IsDisposable)
 		fmt.Fprintf(w, "Free Provider:         %v\n", res.IsFreeProvider)
 		fmt.Fprintf(w, "DNSSEC:                %v\n", res.DNSSEC)
+		if res.RDAP != nil {
+			fmt.Fprintf(w, "Registrar:             %s\n", res.RDAP.RegistrarName)
+			if res.RDAP.RegistrationDate != nil {
+				fmt.Fprintf(w, "Domain Age:            %d days (registered %s)\n", res.RDAP.DomainAgeDays, res.RDAP.RegistrationDate.Format("2006-01-02"))
+			}
+		}
+
+		if len(res.CategoryScores) > 0 {
+			fmt.Fprintln(w, "\nCategory Scores:")
+			for _, cat := range []ms.ScoreCategory{ms.ScoreDomainSecurity, ms.ScoreAuthentication, ms.ScoreThreatIntelligence, ms.ScoreOverall} {
+				if sc, ok := res.CategoryScores[cat]; ok {
+					fmt.Fprintf(w, "  - %-20s %.0f/100 (conf: %.0f%%)\n", string(cat)+":", sc.Value, sc.Confidence*100)
+				}
+			}
+		}
 
 		if res.Authentication != nil {
 			fmt.Fprintln(w, "\nAuthentication Summary:")
