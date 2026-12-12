@@ -1,0 +1,119 @@
+{{define "domain_result"}}
+{{if .Error}}
+<div class="card p-4 border-red-500/40 bg-red-500/10 text-red-300 text-sm">{{.Error}}</div>
+{{else if .Analysis}}
+<div class="space-y-6">
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="card p-4">
+      <div class="text-xs text-slate-400">Overall Domain Score</div>
+      <div class="text-2xl font-bold mt-1 text-white">{{printf "%.0f" .Analysis.Score.Value}}/100</div>
+      <div class="text-xs text-slate-400 mt-1">Confidence: {{printf "%.0f%%" (mul100 .Analysis.Score.Confidence)}}</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-400">DNSSEC</div>
+      <div class="mt-2">
+        {{if .Analysis.DNSSEC}}<span class="px-2.5 py-1 rounded text-xs badge-pass">SIGNED</span>
+        {{else}}<span class="px-2.5 py-1 rounded text-xs badge-info">UNSIGNED / UNKNOWN</span>{{end}}
+      </div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-400">SPF / DMARC</div>
+      <div class="mt-2 flex gap-2 text-xs">
+        {{if and .Analysis.Authentication .Analysis.Authentication.SPF .Analysis.Authentication.SPF.Valid}}<span class="px-2 py-0.5 rounded badge-pass">SPF OK</span>{{else}}<span class="px-2 py-0.5 rounded badge-high">SPF Missing</span>{{end}}
+        {{if and .Analysis.Authentication .Analysis.Authentication.DMARC .Analysis.Authentication.DMARC.Valid}}<span class="px-2 py-0.5 rounded badge-pass">DMARC: {{.Analysis.Authentication.DMARC.Policy}}</span>{{else}}<span class="px-2 py-0.5 rounded badge-high">DMARC Missing</span>{{end}}
+      </div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-400">RDAP Registration</div>
+      <div class="mt-1 text-sm text-white">
+        {{if .Analysis.RDAP}}
+          {{if .Analysis.RDAP.RegistrarName}}<div class="truncate">{{.Analysis.RDAP.RegistrarName}}</div>{{end}}
+          {{if .Analysis.RDAP.RegistrationDate}}<div class="text-xs text-slate-400">{{.Analysis.RDAP.DomainAgeDays}} days old</div>{{end}}
+        {{else}}<span class="text-xs text-slate-500">Unavailable</span>{{end}}
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Scores -->
+  {{if .Analysis.CategoryScores}}
+  <div class="card p-5">
+    <h3 class="text-sm font-semibold text-white mb-3">Category Score Breakdown</h3>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+      {{range $cat, $sc := .Analysis.CategoryScores}}
+      <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+        <div class="mono text-slate-400">{{$cat}}</div>
+        <div class="text-lg font-semibold text-white mt-1">{{printf "%.0f" $sc.Value}}/100</div>
+        <div class="text-slate-500">Confidence: {{printf "%.0f%%" (mul100 $sc.Confidence)}}</div>
+      </div>
+      {{end}}
+    </div>
+  </div>
+  {{end}}
+
+  <!-- Authentication Details -->
+  {{if .Analysis.Authentication}}
+  <div class="card p-5 space-y-4">
+    <h3 class="text-sm font-semibold text-white">Email Authentication Records</h3>
+    {{if .Analysis.Authentication.SPF}}
+    <div class="p-3 rounded-lg bg-slate-900/70 border border-slate-800">
+      <div class="flex items-center justify-between text-xs mb-1">
+        <span class="font-semibold text-sky-300">SPF (Lookups: {{.Analysis.Authentication.SPF.DNSLookups}}/{{.Analysis.Authentication.SPF.MaxLookups}})</span>
+        <span>Score: {{printf "%.0f" .Analysis.Authentication.SPF.Score.Value}}/100</span>
+      </div>
+      <div class="mono text-xs text-slate-200 break-all">{{if .Analysis.Authentication.SPF.Record}}{{.Analysis.Authentication.SPF.Record}}{{else}}No SPF record published{{end}}</div>
+    </div>
+    {{end}}
+    {{if .Analysis.Authentication.DMARC}}
+    <div class="p-3 rounded-lg bg-slate-900/70 border border-slate-800">
+      <div class="flex items-center justify-between text-xs mb-1">
+        <span class="font-semibold text-sky-300">DMARC (Policy: {{.Analysis.Authentication.DMARC.Policy}}, Pct: {{.Analysis.Authentication.DMARC.Percentage}}%)</span>
+        <span>Score: {{printf "%.0f" .Analysis.Authentication.DMARC.Score.Value}}/100</span>
+      </div>
+      <div class="mono text-xs text-slate-200 break-all">{{if .Analysis.Authentication.DMARC.Record}}{{.Analysis.Authentication.DMARC.Record}}{{else}}No DMARC record published{{end}}</div>
+    </div>
+    {{end}}
+    {{if .DKIM}}
+    <div class="p-3 rounded-lg bg-slate-900/70 border border-slate-800">
+      <div class="flex items-center justify-between text-xs mb-1">
+        <span class="font-semibold text-sky-300">DKIM (Selector: {{.DKIM.Selector}}, {{.DKIM.KeyType}} {{.DKIM.KeyLength}} bits)</span>
+        <span>Score: {{printf "%.0f" .DKIM.Score.Value}}/100</span>
+      </div>
+      <div class="mono text-xs text-slate-200 break-all">{{if .DKIM.Record}}{{.DKIM.Record}}{{else}}No DKIM record found at selector{{end}}</div>
+    </div>
+    {{end}}
+  </div>
+  {{end}}
+
+  <!-- DNS Records -->
+  <div class="card p-5">
+    <h3 class="text-sm font-semibold text-white mb-3">DNS Records</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs mono">
+      <div><span class="text-slate-400">A:</span> {{range .Analysis.DNS.A}}<span class="inline-block mr-2 text-slate-200">{{.}}</span>{{else}}<span class="text-slate-500">none</span>{{end}}</div>
+      <div><span class="text-slate-400">AAAA:</span> {{range .Analysis.DNS.AAAA}}<span class="inline-block mr-2 text-slate-200">{{.}}</span>{{else}}<span class="text-slate-500">none</span>{{end}}</div>
+      <div><span class="text-slate-400">NS:</span> {{range .Analysis.DNS.NS}}<span class="inline-block mr-2 text-slate-200">{{.}}</span>{{else}}<span class="text-slate-500">none</span>{{end}}</div>
+      <div><span class="text-slate-400">MX:</span> {{range .Analysis.DNS.MX}}<span class="inline-block mr-2 text-slate-200">{{.Priority}} {{.Host}}</span>{{else}}<span class="text-slate-500">none</span>{{end}}</div>
+    </div>
+  </div>
+
+  <!-- Findings -->
+  <div class="card p-5">
+    <h3 class="text-sm font-semibold text-white mb-3">Findings &amp; Recommendations ({{len .Analysis.Findings}})</h3>
+    <div class="space-y-2.5">
+      {{range .Analysis.Findings}}
+      <div class="p-3 rounded-lg bg-slate-900/70 border border-slate-800">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded text-[11px] uppercase badge-{{.Severity}}">{{.Severity}}</span>
+          <span class="text-sm font-medium text-white">{{.Title}}</span>
+        </div>
+        <p class="text-xs text-slate-300 mt-1">{{.Description}}</p>
+        {{if .Recommendation}}<p class="text-xs text-sky-300 mt-1">Recommendation: {{.Recommendation}}</p>{{end}}
+      </div>
+      {{else}}
+      <p class="text-sm text-slate-400">No security findings observed.</p>
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}
+{{end}}

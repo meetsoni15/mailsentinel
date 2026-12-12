@@ -20,6 +20,7 @@ import (
 	"github.com/meetsoni15/mailsentinel/internal/storage"
 	"github.com/meetsoni15/mailsentinel/internal/storage/memory"
 	"github.com/meetsoni15/mailsentinel/internal/storage/postgres"
+	"github.com/meetsoni15/mailsentinel/internal/ui"
 	ms "github.com/meetsoni15/mailsentinel/pkg/mailsentinel"
 )
 
@@ -143,6 +144,12 @@ func main() {
 	}
 
 	srv := api.NewServer(cfg, scanner, store, jwtMgr, serverOpts...)
+	uiHandler, err := ui.NewHandler(cfg, scanner, store, jwtMgr)
+	if err != nil {
+		logger.Error("failed to initialize web UI", "err", err)
+		os.Exit(1)
+	}
+	srv.MountExtra(uiHandler.Mount)
 	addr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)
 	httpSrv := &http.Server{
 		Addr:         addr,

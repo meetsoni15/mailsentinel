@@ -1,0 +1,29 @@
+{{define "content"}}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <div class="card p-6 lg:col-span-2">
+    <h2 class="text-base font-semibold text-white mb-1">Lookalike &amp; Impersonation Domain Generator</h2>
+    <p class="text-xs text-slate-400 mb-4">Generate typo, keyboard-proximity, homoglyph, and TLD-variation candidates and optionally probe DNS existence.</p>
+    <form hx-post="/ui/threats/lookalike" hx-target="#threat-results" hx-indicator="#threat-loading" class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+      <input type="text" name="domain" required placeholder="yourbrand.com" class="flex-1 w-full px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm mono focus:border-sky-500 focus:outline-none">
+      <label class="flex items-center gap-2 text-xs text-slate-300">
+        <input type="checkbox" name="check_dns" value="true" class="rounded bg-slate-900 border-slate-700"> Check DNS
+      </label>
+      <button type="submit" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">Generate</button>
+      <span id="threat-loading" class="htmx-indicator items-center text-xs text-sky-400">Scanning...</span>
+    </form>
+  </div>
+
+  <div class="card p-6">
+    <h2 class="text-sm font-semibold text-white mb-3">Threat Intelligence Status</h2>
+    <div class="space-y-2 text-xs">
+      <div class="flex justify-between"><span class="text-slate-400">DNSBL Zones</span><span class="text-emerald-400">Active (4 default)</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">AbuseIPDB</span><span class="{{if .Providers.AbuseIPDBKey}}text-emerald-400{{else}}text-slate-500{{end}}">{{if .Providers.AbuseIPDBKey}}Configured{{else}}Not Configured{{end}}</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">VirusTotal</span><span class="{{if .Providers.VirusTotalKey}}text-emerald-400{{else}}text-slate-500{{end}}">{{if .Providers.VirusTotalKey}}Configured{{else}}Not Configured{{end}}</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">Safe Browsing</span><span class="{{if .Providers.SafeBrowsingKey}}text-emerald-400{{else}}text-slate-500{{end}}">{{if .Providers.SafeBrowsingKey}}Configured{{else}}Not Configured{{end}}</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">Spamhaus DQS</span><span class="{{if .Providers.SpamhausDQSKey}}text-emerald-400{{else}}text-slate-500{{end}}">{{if .Providers.SpamhausDQSKey}}Configured{{else}}Not Configured{{end}}</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="threat-results"></div>
+{{end}}

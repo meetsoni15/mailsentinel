@@ -84,6 +84,13 @@ func (s *Server) Router() http.Handler {
 	return s.router
 }
 
+// MountExtra registers additional route groups (such as the Web UI) on the root router.
+func (s *Server) MountExtra(fn func(chi.Router)) {
+	if fn != nil {
+		fn(s.router)
+	}
+}
+
 func (s *Server) buildRouter() chi.Router {
 	r := chi.NewRouter()
 	r.Use(requestIDMiddleware)

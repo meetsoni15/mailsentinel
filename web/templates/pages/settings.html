@@ -1,0 +1,34 @@
+{{define "content"}}
+<div class="space-y-6">
+  <div class="card p-6">
+    <h2 class="text-base font-semibold text-white mb-1">API Keys</h2>
+    <p class="text-xs text-slate-400 mb-4">Generate organization-scoped API keys (<span class="mono">X-API-Key</span>) for programmatic checks. Keys are hashed with SHA-256 at rest.</p>
+    <form hx-post="/ui/settings/apikeys" hx-target="#apikey-list" class="flex flex-col sm:flex-row gap-3">
+      <input type="text" name="name" required placeholder="e.g. production-backend" class="flex-1 px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-sky-500 focus:outline-none">
+      <button type="submit" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">Create API Key</button>
+    </form>
+  </div>
+
+  <div id="apikey-list">
+    {{template "apikey_list" .}}
+  </div>
+
+  <div class="card p-6">
+    <h2 class="text-base font-semibold text-white mb-2">Privacy &amp; Retention Policy</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+      <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+        <div class="text-slate-400">Default Email History</div>
+        <div class="text-sm font-semibold text-white mt-1">{{if .Privacy.StoreEmailHistoryByDefault}}Enabled (HMAC Hash){{else}}Disabled (Zero Storage){{end}}</div>
+      </div>
+      <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+        <div class="text-slate-400">Check Results Retention</div>
+        <div class="text-sm font-semibold text-white mt-1">{{.Retention.CheckResultsDays}} days</div>
+      </div>
+      <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+        <div class="text-slate-400">Audit Log Retention</div>
+        <div class="text-sm font-semibold text-white mt-1">{{.Retention.AuditLogsDays}} days</div>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

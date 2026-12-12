@@ -1,0 +1,13 @@
+{{define "content"}}
+<div class="card p-6 mb-6">
+  <h2 class="text-base font-semibold text-white mb-1">Domain &amp; Authentication Intelligence</h2>
+  <p class="text-xs text-slate-400 mb-4">Inspect DNS records (A, AAAA, MX, NS, TXT, CAA, SOA), DNSSEC, RDAP registration/age, SPF, optional DKIM selector, DMARC, BIMI, MTA-STS, and TLS-RPT.</p>
+  <form hx-post="/ui/domain/analyze" hx-target="#domain-result" hx-indicator="#domain-loading" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+    <input type="text" name="domain" required placeholder="example.com" class="sm:col-span-6 px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm mono focus:border-sky-500 focus:outline-none">
+    <input type="text" name="selector" placeholder="DKIM selector (optional, e.g. google)" class="sm:col-span-4 px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm mono focus:border-sky-500 focus:outline-none">
+    <button type="submit" class="sm:col-span-2 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">Analyze</button>
+    <span id="domain-loading" class="htmx-indicator items-center text-xs text-sky-400 sm:col-span-12">Querying DNS, RDAP &amp; authentication records...</span>
+  </form>
+</div>
+<div id="domain-result"></div>
+{{end}}

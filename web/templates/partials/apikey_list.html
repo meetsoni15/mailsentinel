@@ -1,0 +1,40 @@
+{{define "apikey_list"}}
+{{if .Error}}
+<div class="card p-4 mb-4 border-red-500/40 bg-red-500/10 text-red-300 text-sm">{{.Error}}</div>
+{{end}}
+{{if .CreatedToken}}
+<div class="card p-4 mb-4 border-emerald-500/40 bg-emerald-500/10">
+  <div class="text-xs font-semibold text-emerald-300 mb-1">API Key Created — Copy now, it will not be displayed again:</div>
+  <div class="flex items-center gap-2">
+    <code class="mono text-xs text-white bg-slate-950 px-3 py-1.5 rounded flex-1 break-all">{{.CreatedToken}}</code>
+    <button type="button" onclick="msCopyText('{{.CreatedToken}}', this)" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium">Copy</button>
+  </div>
+</div>
+{{end}}
+<div class="card p-5">
+  <h3 class="text-sm font-semibold text-white mb-4">Active API Keys ({{len .APIKeys}})</h3>
+  {{if .APIKeys}}
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-slate-400 border-b border-slate-800">
+        <tr><th class="pb-2 pr-4">Name</th><th class="pb-2 pr-4">Prefix</th><th class="pb-2 pr-4">Rate Limit</th><th class="pb-2 text-right">Actions</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/60">
+        {{range .APIKeys}}
+        <tr>
+          <td class="py-2.5 pr-4 text-slate-200 font-medium">{{.Name}}</td>
+          <td class="py-2.5 pr-4 mono text-slate-400">{{.KeyPrefix}}</td>
+          <td class="py-2.5 pr-4 text-slate-400">{{.RateLimit}}/min</td>
+          <td class="py-2.5 text-right">
+            <button hx-delete="/ui/settings/apikeys/{{.ID}}" hx-target="#apikey-list" hx-confirm="Revoke API key {{.Name}}?" class="px-2.5 py-1 rounded bg-red-600/20 hover:bg-red-600/40 text-red-300 border border-red-500/30 text-xs">Revoke</button>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="text-sm text-slate-400">No active API keys. Create one above for API/CI integrations.</p>
+  {{end}}
+</div>
+{{end}}

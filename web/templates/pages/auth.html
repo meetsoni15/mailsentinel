@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{if .IsRegister}}Create Account{{else}}Sign In{{end}} — MailSentinel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="min-h-screen flex items-center justify-center bg-[#060911] px-4">
+  <div class="w-full max-w-md card p-8 shadow-2xl">
+    <div class="flex items-center gap-3 mb-6">
+      <div class="w-10 h-10 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold mono">MS</div>
+      <div>
+        <h1 class="text-xl font-semibold text-white">MailSentinel</h1>
+        <p class="text-xs text-slate-400">Email Reputation &amp; Security Intelligence</p>
+      </div>
+    </div>
+
+    {{if .Error}}
+    <div class="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/40 text-red-300 text-sm">{{.Error}}</div>
+    {{end}}
+
+    <form method="post" action="{{if .IsRegister}}/register{{else}}/login{{end}}" class="space-y-4">
+      <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+      {{if .IsRegister}}
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Full Name</label>
+        <input type="text" name="name" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-sky-500 focus:outline-none" placeholder="Alex Mercer">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Organization</label>
+        <input type="text" name="org_name" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-sky-500 focus:outline-none" placeholder="Acme Security">
+      </div>
+      {{end}}
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Work Email</label>
+        <input type="email" name="email" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-sky-500 focus:outline-none" placeholder="security@example.com">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Password</label>
+        <input type="password" name="password" required minlength="8" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-sky-500 focus:outline-none" placeholder="Minimum 8 characters">
+      </div>
+      <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-medium text-sm transition">
+        {{if .IsRegister}}Create Workspace{{else}}Sign In{{end}}
+      </button>
+    </form>
+
+    <div class="mt-6 text-center text-xs text-slate-400">
+      {{if .IsRegister}}
+        Already have an account? <a href="/login" class="text-sky-400 hover:underline">Sign in</a>
+      {{else}}
+        Need an account? <a href="/register" class="text-sky-400 hover:underline">Create workspace</a>
+      {{end}}
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{{define "content"}}
+<div class="card p-6 mb-6">
+  <h2 class="text-base font-semibold text-white mb-1">Sender IP Reputation Intelligence</h2>
+  <p class="text-xs text-slate-400 mb-4">Checks IPv4/IPv6 reverse DNS, forward-confirmed rDNS (FCrDNS), RDAP ASN/network metadata, and concurrent DNSBL blacklists.</p>
+  <form hx-post="/ui/ip/check" hx-target="#ip-result" hx-indicator="#ip-loading" class="flex flex-col sm:flex-row gap-3">
+    <input type="text" name="ip" required placeholder="93.184.216.34" class="flex-1 px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm mono focus:border-sky-500 focus:outline-none">
+    <button type="submit" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">Check IP</button>
+    <span id="ip-loading" class="htmx-indicator items-center text-xs text-sky-400">Checking DNSBLs &amp; ASN...</span>
+  </form>
+</div>
+<div id="ip-result"></div>
+{{end}}

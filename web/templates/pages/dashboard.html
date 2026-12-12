@@ -1,0 +1,79 @@
+{{define "content"}}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="card p-5">
+    <div class="text-xs text-slate-400">Average Domain Score</div>
+    <div class="text-2xl font-bold mt-1 text-white">{{printf "%.0f" .Overview.AverageScore}}<span class="text-sm font-normal text-slate-400">/100</span></div>
+  </div>
+  <div class="card p-5">
+    <div class="text-xs text-slate-400">Monitored Domains</div>
+    <div class="text-2xl font-bold mt-1 text-white">{{.Overview.MonitoredDomains}} <span class="text-xs font-normal text-emerald-400">({{.Overview.ActiveMonitoring}} active)</span></div>
+  </div>
+  <div class="card p-5">
+    <div class="text-xs text-slate-400">Checks (Last 24h)</div>
+    <div class="text-2xl font-bold mt-1 text-white">{{.Overview.TotalChecks24h}}</div>
+  </div>
+  <div class="card p-5">
+    <div class="text-xs text-slate-400">Open High / Critical</div>
+    <div class="text-2xl font-bold mt-1 {{if gt .Overview.OpenCriticalHigh 0}}text-orange-400{{else}}text-emerald-400{{end}}">{{.Overview.OpenCriticalHigh}}</div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <div class="card p-5">
+    <h2 class="text-sm font-semibold text-white mb-4">Domain Health Distribution</h2>
+    <div class="h-56 flex items-center justify-center">
+      <canvas data-chart='{{.ChartConfigJSON}}'></canvas>
+    </div>
+  </div>
+
+  <div class="card p-5 lg:col-span-2">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-sm font-semibold text-white">Quick Intelligence Launch</h2>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+      <a href="/email" class="p-4 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-sky-500/50 transition">
+        <div class="font-medium text-sky-300">Email Checker</div>
+        <div class="text-xs text-slate-400 mt-1">Syntax, disposable, MX &amp; homoglyphs</div>
+      </a>
+      <a href="/domain" class="p-4 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-sky-500/50 transition">
+        <div class="font-medium text-sky-300">Domain Posture</div>
+        <div class="text-xs text-slate-400 mt-1">DNS, RDAP, SPF, DKIM &amp; DMARC</div>
+      </a>
+      <a href="/ip" class="p-4 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-sky-500/50 transition">
+        <div class="font-medium text-sky-300">IP Reputation</div>
+        <div class="text-xs text-slate-400 mt-1">rDNS, FCrDNS, ASN &amp; DNSBL checks</div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="card p-5">
+  <h2 class="text-sm font-semibold text-white mb-4">Recent Findings</h2>
+  {{if .Overview.RecentFindings}}
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+      <thead class="text-xs text-slate-400 border-b border-slate-800">
+        <tr>
+          <th class="pb-2 pr-4">Severity</th>
+          <th class="pb-2 pr-4">Category</th>
+          <th class="pb-2 pr-4">Finding</th>
+          <th class="pb-2">Observed</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/60">
+        {{range .Overview.RecentFindings}}
+        <tr>
+          <td class="py-2.5 pr-4"><span class="px-2 py-0.5 rounded text-xs uppercase badge-{{.Severity}}">{{.Severity}}</span></td>
+          <td class="py-2.5 pr-4 mono text-xs text-slate-300">{{.Category}}</td>
+          <td class="py-2.5 pr-4 text-slate-200">{{.Title}}</td>
+          <td class="py-2.5 text-xs text-slate-400">{{.FoundAt.Format "2006-01-02 15:04"}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="text-sm text-slate-400">No findings recorded yet. Run a domain or email check, or add a domain under Monitoring.</p>
+  {{end}}
+</div>
+{{end}}

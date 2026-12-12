@@ -1,0 +1,12 @@
+{{define "content"}}
+<div class="card p-6 mb-6">
+  <h2 class="text-base font-semibold text-white mb-1">DMARC Aggregate Report Analyzer</h2>
+  <p class="text-xs text-slate-400 mb-4">Upload an RFC 7489 DMARC aggregate report (<span class="mono">.xml</span> or <span class="mono">.xml.gz</span>) to inspect sending IPs, SPF/DKIM alignment, and unauthorized senders.</p>
+  <form hx-post="/ui/dmarc/parse" hx-target="#dmarc-result" hx-encoding="multipart/form-data" hx-indicator="#dmarc-loading" class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+    <input type="file" name="report" accept=".xml,.gz,.xml.gz" required class="text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700">
+    <button type="submit" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">Parse Report</button>
+    <span id="dmarc-loading" class="htmx-indicator items-center text-xs text-sky-400">Parsing XML...</span>
+  </form>
+</div>
+<div id="dmarc-result"></div>
+{{end}}

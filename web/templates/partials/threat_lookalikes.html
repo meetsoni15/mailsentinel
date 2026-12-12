@@ -1,0 +1,30 @@
+{{define "threat_lookalikes"}}
+{{if .Error}}
+<div class="card p-4 border-red-500/40 bg-red-500/10 text-red-300 text-sm">{{.Error}}</div>
+{{else if .Variants}}
+<div class="card p-5">
+  <h3 class="text-sm font-semibold text-white mb-3">Generated Lookalike Permutations ({{len .Variants}})</h3>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-slate-400 border-b border-slate-800">
+        <tr><th class="pb-2 pr-4">Candidate Domain</th><th class="pb-2 pr-4">Technique</th><th class="pb-2">DNS Status</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/60">
+        {{range .Variants}}
+        <tr>
+          <td class="py-2 pr-4 mono text-slate-200">{{.Domain}}</td>
+          <td class="py-2 pr-4 text-slate-400">{{.Technique}}</td>
+          <td class="py-2">
+            {{if $.CheckedDNS}}
+              {{if .Resolves}}<span class="px-2 py-0.5 rounded badge-high">RESOLVES IN DNS</span>
+              {{else}}<span class="px-2 py-0.5 rounded badge-info">Unregistered / NX</span>{{end}}
+            {{else}}<span class="text-slate-500">Not probed</span>{{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}
+{{end}}

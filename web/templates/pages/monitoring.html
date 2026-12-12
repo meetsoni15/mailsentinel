@@ -1,0 +1,13 @@
+{{define "content"}}
+<div class="card p-6 mb-6">
+  <h2 class="text-base font-semibold text-white mb-1">Continuous Domain Monitoring</h2>
+  <p class="text-xs text-slate-400 mb-4">Register organization domains to track DNS posture, authentication drift, and historical reputation changes.</p>
+  <form hx-post="/ui/monitoring/domains" hx-target="#monitoring-list" hx-swap="innerHTML" class="flex flex-col sm:flex-row gap-3">
+    <input type="text" name="domain" required placeholder="yourdomain.com" class="flex-1 px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm mono focus:border-sky-500 focus:outline-none">
+    <button type="submit" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">Add Domain</button>
+  </form>
+</div>
+<div id="monitoring-list">
+  {{template "monitoring_list" .}}
+</div>
+{{end}}

@@ -30,6 +30,11 @@ MailSentinel consists of a standalone Go library (`pkg/mailsentinel`), optional 
   - Commands: `email check|analyze`, `domain check|analyze|dns|mx|spf|dkim|dmarc`, `ip check|reputation`, `report`
   - Formats: `text`, `json`, `yaml`, `csv`
 
+- **Web Interface (`web/`, `internal/ui/`)**
+  - Dark-themed Go `html/template` + HTMX + Tailwind CSS + Chart.js dashboard served directly by `cmd/api`
+  - Pages: `/dashboard`, `/email`, `/domain`, `/ip`, `/monitoring`, `/dmarc` (RFC 7489 XML/gzip report analyzer), `/threats` (lookalike domain generator & provider status), and `/settings` (API keys & retention settings)
+  - Double-submit CSRF protection and `HttpOnly` JWT session cookies
+
 ## Quick Start
 
 ### Library & CLI
@@ -41,7 +46,7 @@ go build -o bin/mailsentinel ./cmd/cli
 ./bin/mailsentinel ip reputation 93.184.216.34
 ```
 
-### API Server
+### API Server & Web UI
 
 ```sh
 go build -o bin/mailsentinel-api ./cmd/api
@@ -51,6 +56,7 @@ MAILSENTINEL_DATABASE_DSN="postgres://user:pass@localhost:5432/mailsentinel?sslm
   ./bin/mailsentinel-api migrate up
 
 ./bin/mailsentinel-api
+# Open http://localhost:8080/ in a browser for the Web UI or /api/v1/ for the REST API
 ```
 
 ## Development

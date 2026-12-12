@@ -1,0 +1,80 @@
+{{define "email_result"}}
+{{if .Error}}
+<div class="card p-4 border-red-500/40 bg-red-500/10 text-red-300 text-sm">{{.Error}}</div>
+{{else if .Result}}
+<div class="space-y-6">
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <div class="card p-4">
+      <div class="text-xs text-slate-400">Email Quality Score</div>
+      <div class="text-2xl font-bold mt-1 text-white">{{printf "%.0f" .Result.Score.Value}}/100</div>
+      <div class="text-xs text-slate-400 mt-1">Confidence: {{printf "%.0f%%" (mul100 .Result.Score.Confidence)}}</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-400">Structural &amp; DNS Status</div>
+      <div class="mt-2">
+        {{if .Result.Valid}}<span class="px-2.5 py-1 rounded text-xs badge-pass">VALID</span>
+        {{else}}<span class="px-2.5 py-1 rounded text-xs badge-high">INVALID / UNREACHABLE</span>{{end}}
+      </div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-400">Provider Classification</div>
+      <div class="mt-2 flex flex-wrap gap-1.5 text-xs">
+        {{if .Result.IsDisposable}}<span class="px-2 py-0.5 rounded badge-high">Disposable</span>{{end}}
+        {{if .Result.IsFreeProvider}}<span class="px-2 py-0.5 rounded badge-info">Free Webmail</span>{{end}}
+        {{if .Result.IsRoleBased}}<span class="px-2 py-0.5 rounded badge-low">Role-Based</span>{{end}}
+        {{if .Result.HasPlusAddress}}<span class="px-2 py-0.5 rounded badge-info">Plus Tag: {{.Result.PlusTag}}</span>{{end}}
+        {{if and (not .Result.IsDisposable) (not .Result.IsFreeProvider) (not .Result.IsRoleBased)}}<span class="px-2 py-0.5 rounded badge-pass">Standard Domain</span>{{end}}
+      </div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-400">Mail Exchanger</div>
+      <div class="mt-2 text-sm text-white">{{if .Result.HasMX}}MX Configured ({{len .Result.MXRecords}}){{else if .Result.HasAFallback}}A/AAAA Fallback{{else}}No Mail Routing{{end}}</div>
+    </div>
+  </div>
+
+  {{if .Result.MXRecords}}
+  <div class="card p-5">
+    <h3 class="text-sm font-semibold text-white mb-3">MX Records</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs mono">
+        <thead class="text-slate-400 border-b border-slate-800">
+          <tr><th class="pb-2 pr-4">Priority</th><th class="pb-2">Host</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/60">
+          {{range .Result.MXRecords}}
+          <tr><td class="py-2 pr-4 text-sky-300">{{.Priority}}</td><td class="py-2 text-slate-200">{{.Host}}</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{end}}
+
+  <div class="card p-5">
+    <h3 class="text-sm font-semibold text-white mb-3">Findings &amp; Evidence</h3>
+    {{if .Result.Findings}}
+    <div class="space-y-3">
+      {{range .Result.Findings}}
+      <div class="p-3 rounded-lg bg-slate-900/70 border border-slate-800">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded text-[11px] uppercase badge-{{.Severity}}">{{.Severity}}</span>
+          <span class="text-sm font-medium text-white">{{.Title}}</span>
+          <span class="text-xs text-slate-500 ml-auto">Conf: {{printf "%.0f%%" (mul100 .Confidence)}}</span>
+        </div>
+        <p class="text-xs text-slate-300 mt-1.5">{{.Description}}</p>
+        {{if .Recommendation}}<p class="text-xs text-sky-300 mt-1">Recommendation: {{.Recommendation}}</p>{{end}}
+      </div>
+      {{end}}
+    </div>
+    {{else}}
+    <p class="text-sm text-slate-400">No risk findings observed.</p>
+    {{end}}
+    {{if .Result.Metadata.Limitations}}
+    <div class="mt-4 text-xs text-slate-500 border-t border-slate-800 pt-3">
+      {{range .Result.Metadata.Limitations}}<div>Note: {{.}}</div>{{end}}
+    </div>
+    {{end}}
+  </div>
+</div>
+{{end}}
+{{end}}

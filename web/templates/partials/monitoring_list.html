@@ -1,0 +1,42 @@
+{{define "monitoring_list"}}
+{{if .Error}}
+<div class="card p-4 mb-4 border-red-500/40 bg-red-500/10 text-red-300 text-sm">{{.Error}}</div>
+{{end}}
+<div class="card p-5">
+  <h3 class="text-sm font-semibold text-white mb-4">Registered Domains ({{len .Domains}})</h3>
+  {{if .Domains}}
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+      <thead class="text-xs text-slate-400 border-b border-slate-800">
+        <tr>
+          <th class="pb-2 pr-4">Domain</th>
+          <th class="pb-2 pr-4">Monitoring</th>
+          <th class="pb-2 pr-4">Last Score</th>
+          <th class="pb-2 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/60">
+        {{range .Domains}}
+        <tr>
+          <td class="py-3 pr-4 mono text-slate-100">{{.Domain}}</td>
+          <td class="py-3 pr-4">
+            {{if .MonitoringEnabled}}<span class="px-2 py-0.5 rounded text-xs badge-pass">Active ({{.IntervalSeconds}}s)</span>
+            {{else}}<span class="px-2 py-0.5 rounded text-xs badge-info">Manual</span>{{end}}
+          </td>
+          <td class="py-3 pr-4 text-slate-300">{{if .LastScore}}{{printf "%.0f/100" (derefFloat .LastScore)}}{{else}}—{{end}}</td>
+          <td class="py-3 text-right space-x-2">
+            {{if not .MonitoringEnabled}}
+            <button hx-post="/ui/monitoring/domains/{{.ID}}/enable" hx-target="#monitoring-list" class="px-2.5 py-1 rounded bg-sky-600/20 hover:bg-sky-600/40 text-sky-300 border border-sky-500/30 text-xs">Enable Schedule</button>
+            {{end}}
+            <button hx-delete="/ui/monitoring/domains/{{.ID}}" hx-target="#monitoring-list" hx-confirm="Remove {{.Domain}} from monitoring?" class="px-2.5 py-1 rounded bg-red-600/20 hover:bg-red-600/40 text-red-300 border border-red-500/30 text-xs">Remove</button>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="text-sm text-slate-400">No domains registered yet. Add a domain above to begin monitoring.</p>
+  {{end}}
+</div>
+{{end}}

@@ -1,0 +1,12 @@
+{{define "content"}}
+<div class="card p-6 mb-6">
+  <h2 class="text-base font-semibold text-white mb-1">Email Address Intelligence</h2>
+  <p class="text-xs text-slate-400 mb-4">Evaluates RFC syntax, IDNA/homoglyphs, disposable &amp; free providers, role prefixes, typo similarity, and MX routing. Never probes mailboxes via SMTP.</p>
+  <form hx-post="/ui/email/check" hx-target="#email-result" hx-indicator="#email-loading" class="flex flex-col sm:flex-row gap-3">
+    <input type="text" name="email" required placeholder="user@example.com" class="flex-1 px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm mono focus:border-sky-500 focus:outline-none">
+    <button type="submit" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">Analyze Email</button>
+    <span id="email-loading" class="htmx-indicator items-center text-xs text-sky-400">Analyzing...</span>
+  </form>
+</div>
+<div id="email-result"></div>
+{{end}}
