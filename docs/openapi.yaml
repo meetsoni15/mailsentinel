@@ -1,0 +1,317 @@
+openapi: 3.1.0
+info:
+  title: MailSentinel API
+  version: 1.0.0
+  description: Email Reputation & Security Intelligence Platform REST API.
+  license:
+    name: Apache-2.0
+servers:
+  - url: /api/v1
+security:
+  - BearerAuth: []
+  - ApiKeyAuth: []
+paths:
+  /health:
+    get:
+      summary: Liveness probe
+      security: []
+      responses:
+        '200':
+          description: Service is alive
+  /ready:
+    get:
+      summary: Readiness probe
+      security: []
+      responses:
+        '200':
+          description: Storage and dependencies are ready
+        '503':
+          description: Dependency unavailable
+  /auth/register:
+    post:
+      summary: Register user and initial organization
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, name]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                name: { type: string }
+                org_name: { type: string }
+      responses:
+        '201':
+          description: Registered with access and refresh JWTs
+        '409':
+          $ref: '#/components/responses/Error'
+  /auth/login:
+    post:
+      summary: Authenticate user and issue JWT tokens
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Authenticated
+        '401':
+          $ref: '#/components/responses/Error'
+  /email/check:
+    post:
+      summary: Evaluate email syntax, MX routing, disposable status, and similarity
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string }
+                save_history: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Email check result
+        '400':
+          $ref: '#/components/responses/Error'
+  /domain/analyze:
+    post:
+      summary: Comprehensive domain DNS, RDAP, authentication, and threat analysis
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domain]
+              properties:
+                domain: { type: string }
+      responses:
+        '200':
+          description: Domain analysis result
+  /domain/reputation:
+    post:
+      summary: Domain DNS and configured threat-intelligence reputation check
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domain]
+              properties:
+                domain: { type: string }
+      responses:
+        '200':
+          description: Domain reputation result
+  /domain/authentication:
+    post:
+      summary: Analyze SPF, DMARC, MX, and optional DKIM selector
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domain]
+              properties:
+                domain: { type: string }
+                dkim_selector: { type: string }
+      responses:
+        '200':
+          description: Authentication analysis
+  /ip/reputation:
+    post:
+      summary: Evaluate IP reverse DNS, FCrDNS, DNSBLs, ASN/RDAP, and threat intel
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ip]
+              properties:
+                ip: { type: string }
+      responses:
+        '200':
+          description: IP reputation result
+  /results/{id}:
+    get:
+      summary: Retrieve a stored check result by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Stored check result
+        '404':
+          $ref: '#/components/responses/Error'
+  /domains:
+    get:
+      summary: List organization domains
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Paginated domains list
+    post:
+      summary: Register a domain for the organization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domain]
+              properties:
+                domain: { type: string }
+      responses:
+        '201':
+          description: Domain created
+  /domains/{id}:
+    delete:
+      summary: Remove a domain from the organization
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204':
+          description: Deleted
+  /domains/{id}/history:
+    get:
+      summary: Get historical check results for a domain
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, default: 20 } }
+      responses:
+        '200':
+          description: Paginated history
+  /domains/{id}/findings:
+    get:
+      summary: Get findings recorded for a domain
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, default: 20 } }
+      responses:
+        '200':
+          description: Paginated findings
+  /domains/{id}/monitor:
+    post:
+      summary: Enable or configure periodic monitoring for a domain
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                interval_seconds: { type: integer, minimum: 60, default: 3600 }
+                checks:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          description: Monitoring enabled
+  /dashboard/overview:
+    get:
+      summary: Retrieve organization security posture overview
+      responses:
+        '200':
+          description: Dashboard overview metrics
+  /orgs/{id}/apikeys:
+    get:
+      summary: List active API keys for an organization
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: API keys list
+    post:
+      summary: Create a new organization API key
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                permissions:
+                  type: array
+                  items: { type: string }
+                rate_limit: { type: integer }
+      responses:
+        '201':
+          description: API key created (plaintext token returned once)
+  /orgs/{id}/apikeys/{keyId}:
+    delete:
+      summary: Revoke an API key
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204':
+          description: Revoked
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string }
+  responses:
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  request_id: { type: string }
+                  details:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        field: { type: string }
+                        reason: { type: string }
