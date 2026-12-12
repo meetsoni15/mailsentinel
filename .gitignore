@@ -54,5 +54,10 @@ docker-compose.override.yml
 *.log
 logs/
 
+# Local AI/planning docs (kept in workspace, excluded from git repo)
+/plan.md
+/claude.md
+/global.md
+
 # Generated
 docs/openapi-generated/
