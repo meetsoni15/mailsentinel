@@ -121,6 +121,78 @@ type DashboardOverview struct {
 	HealthDist       map[string]int  `json:"health_distribution"` // healthy, warning, critical
 }
 
+type DNSSnapshot struct {
+	ID         string          `json:"id"`
+	DomainID   string          `json:"domain_id"`
+	Records    json.RawMessage `json:"records"`
+	RecordHash string          `json:"record_hash"`
+	CapturedAt time.Time       `json:"captured_at"`
+}
+
+type MonitoringJob struct {
+	ID              string     `json:"id"`
+	OrgID           string     `json:"org_id"`
+	DomainID        string     `json:"domain_id"`
+	Domain          string     `json:"domain"`
+	IntervalSeconds int        `json:"interval_seconds"`
+	Checks          []string   `json:"checks"`
+	Status          string     `json:"status"`
+	LastRun         *time.Time `json:"last_run,omitempty"`
+	NextRun         time.Time  `json:"next_run"`
+}
+
+type MonitoringEvent struct {
+	ID         string          `json:"id"`
+	JobID      string          `json:"job_id,omitempty"`
+	OrgID      string          `json:"org_id"`
+	DomainID   string          `json:"domain_id"`
+	Domain     string          `json:"domain,omitempty"`
+	EventType  string          `json:"event_type"`
+	Severity   string          `json:"severity"`
+	OldValue   json.RawMessage `json:"old_value,omitempty"`
+	NewValue   json.RawMessage `json:"new_value,omitempty"`
+	DetectedAt time.Time       `json:"detected_at"`
+}
+
+type AlertChannel struct {
+	ID        string          `json:"id"`
+	OrgID     string          `json:"org_id"`
+	Name      string          `json:"name"`
+	Type      string          `json:"type"` // webhook, slack, email
+	Config    json.RawMessage `json:"config"`
+	Enabled   bool            `json:"enabled"`
+	CreatedAt time.Time       `json:"created_at"`
+}
+
+type Alert struct {
+	ID             string     `json:"id"`
+	OrgID          string     `json:"org_id"`
+	EventID        string     `json:"event_id,omitempty"`
+	ChannelID      string     `json:"channel_id,omitempty"`
+	Severity       string     `json:"severity"`
+	Message        string     `json:"message"`
+	Status         string     `json:"status"` // pending, sent, failed, acknowledged
+	SentAt         *time.Time `json:"sent_at,omitempty"`
+	AcknowledgedAt *time.Time `json:"acknowledged_at,omitempty"`
+	CreatedAt      time.Time  `json:"created_at"`
+}
+
+type StoredDMARCReport struct {
+	ID            string          `json:"id"`
+	OrgID         string          `json:"org_id"`
+	Domain        string          `json:"domain"`
+	Reporter      string          `json:"reporter"`
+	ReportID      string          `json:"report_id"`
+	DateBegin     time.Time       `json:"date_begin"`
+	DateEnd       time.Time       `json:"date_end"`
+	Policy        string          `json:"policy"`
+	TotalMessages int             `json:"total_messages"`
+	PassedCount   int             `json:"passed_count"`
+	FailedCount   int             `json:"failed_count"`
+	Senders       json.RawMessage `json:"senders"`
+	ParsedAt      time.Time       `json:"parsed_at"`
+}
+
 // Store defines the persistence contract required by the API and worker.
 type Store interface {
 	Ping(ctx context.Context) error
@@ -144,6 +216,24 @@ type Store interface {
 	ListDomains(ctx context.Context, orgID string, page, perPage int) ([]MonitoredDomain, int, error)
 	DeleteDomain(ctx context.Context, orgID, domainID string) error
 	EnableMonitoring(ctx context.Context, orgID, domainID string, intervalSeconds int, checks []string) error
+	ListDueMonitoringJobs(ctx context.Context, now time.Time, limit int) ([]MonitoringJob, error)
+	UpdateMonitoringJobRun(ctx context.Context, jobID string, lastRun, nextRun time.Time) error
+	GetLatestDNSSnapshot(ctx context.Context, domainID string) (*DNSSnapshot, error)
+	SaveDNSSnapshot(ctx context.Context, snap *DNSSnapshot) error
+	SaveMonitoringEvent(ctx context.Context, ev *MonitoringEvent) error
+	ListMonitoringEvents(ctx context.Context, orgID, domainID string, limit int) ([]MonitoringEvent, error)
+
+	// Alerts & Channels
+	CreateAlertChannel(ctx context.Context, ch *AlertChannel) error
+	ListAlertChannels(ctx context.Context, orgID string) ([]AlertChannel, error)
+	DeleteAlertChannel(ctx context.Context, orgID, channelID string) error
+	SaveAlert(ctx context.Context, alert *Alert) error
+	ListAlerts(ctx context.Context, orgID string, limit int) ([]Alert, error)
+	AcknowledgeAlert(ctx context.Context, orgID, alertID string) error
+
+	// DMARC Reports
+	SaveDMARCReport(ctx context.Context, rep *StoredDMARCReport) error
+	ListDMARCReports(ctx context.Context, orgID string, limit int) ([]StoredDMARCReport, error)
 
 	// Check Results & Findings
 	SaveCheckResult(ctx context.Context, res *StoredCheckResult) error

@@ -15,6 +15,7 @@ import (
 
 	"github.com/meetsoni15/mailsentinel/internal/auth"
 	"github.com/meetsoni15/mailsentinel/internal/config"
+	"github.com/meetsoni15/mailsentinel/internal/storage"
 	"github.com/meetsoni15/mailsentinel/internal/storage/memory"
 	ms "github.com/meetsoni15/mailsentinel/pkg/mailsentinel"
 )
@@ -334,5 +335,105 @@ func TestAPI_RateLimiting(t *testing.T) {
 	r3 := doReq(t, h, http.MethodGet, "/api/v1/domains", nil, hdrs)
 	if r1.Code != http.StatusOK || r2.Code != http.StatusOK || r3.Code != http.StatusTooManyRequests {
 		t.Fatalf("expected 200, 200, 429; got %d, %d, %d", r1.Code, r2.Code, r3.Code)
+	}
+}
+
+func TestAPI_MonitoringAlertChannelsAndDMARC(t *testing.T) {
+	srv, store := newTestServer(t, 100)
+	h := srv.Router()
+
+	// Register user & org
+	rec := doReq(t, h, http.MethodPost, "/api/v1/auth/register", map[string]string{
+		"email":    "ops@example.com",
+		"password": "strong-password-123",
+		"name":     "Ops",
+		"org_name": "Ops Org",
+	}, nil)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("register failed: %d %s", rec.Code, rec.Body.String())
+	}
+	var regResp struct {
+		AccessToken  string `json:"access_token"`
+		Organization struct {
+			ID string `json:"id"`
+		} `json:"organization"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &regResp)
+	hdrs := map[string]string{"Authorization": "Bearer " + regResp.AccessToken}
+
+	// 1. Create, list, and delete alert channel
+	rec = doReq(t, h, http.MethodPost, "/api/v1/alert-channels", map[string]any{
+		"name":   "Security Webhook",
+		"type":   "webhook",
+		"config": map[string]string{"url": "https://hooks.example.com/sec"},
+	}, hdrs)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create alert channel failed: %d %s", rec.Code, rec.Body.String())
+	}
+	var ch storage.AlertChannel
+	_ = json.Unmarshal(rec.Body.Bytes(), &ch)
+	if ch.ID == "" {
+		t.Fatalf("expected channel ID")
+	}
+
+	rec = doReq(t, h, http.MethodGet, "/api/v1/alert-channels", nil, hdrs)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Security Webhook") {
+		t.Fatalf("list alert channels failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	// 2. Upload and list DMARC aggregate XML report
+	xmlPayload := `<feedback><report_metadata><org_name>ExampleReceiver</org_name><report_id>rpt-99</report_id><date_range><begin>1700000000</begin><end>1700086400</end></date_range></report_metadata><policy_published><domain>example.com</domain><p>reject</p><pct>100</pct></policy_published><record><row><source_ip>93.184.216.34</source_ip><count>5</count><policy_evaluated><disposition>none</disposition><dkim>pass</dkim><spf>pass</spf></policy_evaluated></row><identifiers><header_from>example.com</header_from></identifiers></record></feedback>`
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/dmarc/reports", strings.NewReader(xmlPayload))
+	req.Header.Set("Authorization", "Bearer "+regResp.AccessToken)
+	req.Header.Set("Content-Type", "application/xml")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated || !strings.Contains(rec.Body.String(), "ExampleReceiver") {
+		t.Fatalf("upload dmarc report failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	rec = doReq(t, h, http.MethodGet, "/api/v1/dmarc/reports", nil, hdrs)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "ExampleReceiver") {
+		t.Fatalf("list dmarc reports failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	// 3. Seed monitoring event & alert, list and acknowledge
+	ctx := context.Background()
+	_ = store.SaveMonitoringEvent(ctx, &storage.MonitoringEvent{
+		OrgID:     regResp.Organization.ID,
+		DomainID:  "dom-1",
+		Domain:    "example.com",
+		EventType: "spf_changed",
+		Severity:  "high",
+	})
+	alert := &storage.Alert{
+		OrgID:    regResp.Organization.ID,
+		Severity: "high",
+		Message:  "SPF record changed on example.com",
+		Status:   "sent",
+	}
+	if err := store.SaveAlert(ctx, alert); err != nil {
+		t.Fatalf("SaveAlert failed: %v", err)
+	}
+
+	rec = doReq(t, h, http.MethodGet, "/api/v1/monitoring/events", nil, hdrs)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "spf_changed") {
+		t.Fatalf("list monitoring events failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	rec = doReq(t, h, http.MethodGet, "/api/v1/alerts", nil, hdrs)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "SPF record changed") {
+		t.Fatalf("list alerts failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	rec = doReq(t, h, http.MethodPost, "/api/v1/alerts/"+alert.ID+"/acknowledge", nil, hdrs)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "acknowledged") {
+		t.Fatalf("acknowledge alert failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	// 4. Delete alert channel
+	rec = doReq(t, h, http.MethodDelete, "/api/v1/alert-channels/"+ch.ID, nil, hdrs)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("delete alert channel failed: %d %s", rec.Code, rec.Body.String())
 	}
 }

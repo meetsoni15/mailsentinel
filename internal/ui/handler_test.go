@@ -16,6 +16,7 @@ import (
 
 	"github.com/meetsoni15/mailsentinel/internal/auth"
 	"github.com/meetsoni15/mailsentinel/internal/config"
+	"github.com/meetsoni15/mailsentinel/internal/storage"
 	"github.com/meetsoni15/mailsentinel/internal/storage/memory"
 	ms "github.com/meetsoni15/mailsentinel/pkg/mailsentinel"
 )
@@ -250,5 +251,119 @@ func TestUI_FullFlowCSRFAndXSS(t *testing.T) {
 	router.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "ms_live_") {
 		t.Fatalf("settings apikey create failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	// 13. Verify uploaded DMARC report is persisted in /dmarc history
+	req = httptest.NewRequest(http.MethodGet, "/dmarc", nil)
+	addAuth(req)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "TestOrg") {
+		t.Fatalf("dmarc history page missing uploaded report: %d", rec.Code)
+	}
+}
+
+func TestUI_AlertChannelsAndAlertAck(t *testing.T) {
+	cfg := config.Default()
+	cfg.Auth.JWTSecret = "ui-test-jwt-secret-minimum-32-chars"
+	scanner, err := ms.New(ms.WithTimeout(2*time.Second), ms.WithCustomResolver(&stubDNS{}), ms.WithDNSBLs(nil))
+	if err != nil {
+		t.Fatalf("ms.New: %v", err)
+	}
+	defer func() { _ = scanner.Close() }()
+
+	store := memory.NewStore()
+	jwtMgr, err := auth.NewJWTManager(cfg.Auth.JWTSecret, cfg.Auth.JWTIssuer, 15*time.Minute, time.Hour)
+	if err != nil {
+		t.Fatalf("NewJWTManager: %v", err)
+	}
+	h, err := NewHandler(cfg, scanner, store, jwtMgr)
+	if err != nil {
+		t.Fatalf("NewHandler: %v", err)
+	}
+	router := chi.NewRouter()
+	h.Mount(router)
+
+	// Fetch /register to get CSRF cookie
+	req := httptest.NewRequest(http.MethodGet, "/register", nil)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	var csrfCookie *http.Cookie
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == csrfCookieName {
+			csrfCookie = c
+		}
+	}
+
+	// Register
+	form := url.Values{
+		"name":     {"OpsUser"},
+		"email":    {"ops@example.com"},
+		"password": {"password1234"},
+		"_csrf":    {csrfCookie.Value},
+	}
+	req = httptest.NewRequest(http.MethodPost, "/register", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.AddCookie(csrfCookie)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	var sessCookie *http.Cookie
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == sessionCookie {
+			sessCookie = c
+		}
+	}
+	claims, err := jwtMgr.Parse(sessCookie.Value)
+	if err != nil {
+		t.Fatalf("verify session jwt: %v", err)
+	}
+
+	addAuth := func(r *http.Request) {
+		r.AddCookie(csrfCookie)
+		r.AddCookie(sessCookie)
+		r.Header.Set(csrfHeaderName, csrfCookie.Value)
+	}
+
+	// 1. Create alert channel via HTMX
+	chForm := url.Values{"name": {"Slack Ops"}, "type": {"slack"}, "url": {"https://hooks.slack.com/services/T/B/X"}}
+	req = httptest.NewRequest(http.MethodPost, "/ui/settings/channels", strings.NewReader(chForm.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	addAuth(req)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Slack Ops") {
+		t.Fatalf("create channel failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	channels, err := store.ListAlertChannels(context.Background(), claims.OrgID)
+	if err != nil || len(channels) != 1 {
+		t.Fatalf("expected 1 stored channel, got %d err=%v", len(channels), err)
+	}
+
+	// 2. Delete alert channel via HTMX
+	req = httptest.NewRequest(http.MethodDelete, "/ui/settings/channels/"+channels[0].ID, nil)
+	addAuth(req)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "Slack Ops") {
+		t.Fatalf("delete channel failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	// 3. Seed an alert and acknowledge it via HTMX
+	alert := &storage.Alert{
+		OrgID:    claims.OrgID,
+		Severity: "high",
+		Message:  "DMARC policy downgraded on example.com",
+		Status:   "sent",
+	}
+	if err := store.SaveAlert(context.Background(), alert); err != nil {
+		t.Fatalf("SaveAlert failed: %v", err)
+	}
+	req = httptest.NewRequest(http.MethodPost, "/ui/monitoring/alerts/"+alert.ID+"/ack", nil)
+	addAuth(req)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "acknowledged") {
+		t.Fatalf("alert ack failed: %d %s", rec.Code, rec.Body.String())
 	}
 }

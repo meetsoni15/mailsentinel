@@ -15,18 +15,24 @@ import (
 )
 
 type Store struct {
-	mu          sync.RWMutex
-	users       map[string]*storage.User
-	usersEmail  map[string]string
-	orgs        map[string]*storage.Organization
-	members     []storage.OrgMembership
-	apiKeys     map[string]*storage.APIKey
-	apiKeyHash  map[string]string
-	domains     map[string]*storage.MonitoredDomain
-	results     map[string]*storage.StoredCheckResult
-	resultOrder []string
-	findings    map[string][]storage.StoredFinding
-	auditLogs   []storage.AuditLog
+	mu           sync.RWMutex
+	users        map[string]*storage.User
+	usersEmail   map[string]string
+	orgs         map[string]*storage.Organization
+	members      []storage.OrgMembership
+	apiKeys      map[string]*storage.APIKey
+	apiKeyHash   map[string]string
+	domains      map[string]*storage.MonitoredDomain
+	jobs         map[string]*storage.MonitoringJob
+	snapshots    map[string][]storage.DNSSnapshot
+	events       []storage.MonitoringEvent
+	channels     map[string]*storage.AlertChannel
+	alerts       []storage.Alert
+	dmarcReports []storage.StoredDMARCReport
+	results      map[string]*storage.StoredCheckResult
+	resultOrder  []string
+	findings     map[string][]storage.StoredFinding
+	auditLogs    []storage.AuditLog
 }
 
 func NewStore() *Store {
@@ -37,6 +43,9 @@ func NewStore() *Store {
 		apiKeys:    make(map[string]*storage.APIKey),
 		apiKeyHash: make(map[string]string),
 		domains:    make(map[string]*storage.MonitoredDomain),
+		jobs:       make(map[string]*storage.MonitoringJob),
+		snapshots:  make(map[string][]storage.DNSSnapshot),
+		channels:   make(map[string]*storage.AlertChannel),
 		results:    make(map[string]*storage.StoredCheckResult),
 		findings:   make(map[string][]storage.StoredFinding),
 	}
@@ -249,17 +258,242 @@ func (s *Store) DeleteDomain(_ context.Context, orgID, domainID string) error {
 	return nil
 }
 
-func (s *Store) EnableMonitoring(_ context.Context, orgID, domainID string, intervalSeconds int, _ []string) error {
+func (s *Store) EnableMonitoring(_ context.Context, orgID, domainID string, intervalSeconds int, checks []string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	d, ok := s.domains[domainID]
 	if !ok || d.OrgID != orgID {
 		return storage.ErrNotFound
 	}
+	if intervalSeconds < 60 {
+		intervalSeconds = 3600
+	}
+	if len(checks) == 0 {
+		checks = []string{"dns", "spf", "dmarc"}
+	}
 	d.MonitoringEnabled = true
 	d.IntervalSeconds = intervalSeconds
 	d.UpdatedAt = time.Now().UTC()
+
+	if j, exists := s.jobs[domainID]; exists {
+		j.IntervalSeconds = intervalSeconds
+		j.Checks = append([]string(nil), checks...)
+		j.Status = "active"
+	} else {
+		s.jobs[domainID] = &storage.MonitoringJob{
+			ID:              uuid.NewString(),
+			OrgID:           orgID,
+			DomainID:        domainID,
+			Domain:          d.Domain,
+			IntervalSeconds: intervalSeconds,
+			Checks:          append([]string(nil), checks...),
+			Status:          "active",
+			NextRun:         time.Now().UTC(),
+		}
+	}
 	return nil
+}
+
+func (s *Store) ListDueMonitoringJobs(_ context.Context, now time.Time, limit int) ([]storage.MonitoringJob, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var out []storage.MonitoringJob
+	for _, j := range s.jobs {
+		if j.Status == "active" && !j.NextRun.After(now) {
+			out = append(out, *j)
+			if limit > 0 && len(out) >= limit {
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+func (s *Store) UpdateMonitoringJobRun(_ context.Context, jobID string, lastRun, nextRun time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, j := range s.jobs {
+		if j.ID == jobID {
+			lr := lastRun
+			j.LastRun = &lr
+			j.NextRun = nextRun
+			return nil
+		}
+	}
+	return storage.ErrNotFound
+}
+
+func (s *Store) GetLatestDNSSnapshot(_ context.Context, domainID string) (*storage.DNSSnapshot, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	snaps := s.snapshots[domainID]
+	if len(snaps) == 0 {
+		return nil, storage.ErrNotFound
+	}
+	cp := snaps[len(snaps)-1]
+	return &cp, nil
+}
+
+func (s *Store) SaveDNSSnapshot(_ context.Context, snap *storage.DNSSnapshot) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if snap.ID == "" {
+		snap.ID = uuid.NewString()
+	}
+	if snap.CapturedAt.IsZero() {
+		snap.CapturedAt = time.Now().UTC()
+	}
+	s.snapshots[snap.DomainID] = append(s.snapshots[snap.DomainID], *snap)
+	return nil
+}
+
+func (s *Store) SaveMonitoringEvent(_ context.Context, ev *storage.MonitoringEvent) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ev.ID == "" {
+		ev.ID = uuid.NewString()
+	}
+	if ev.DetectedAt.IsZero() {
+		ev.DetectedAt = time.Now().UTC()
+	}
+	s.events = append([]storage.MonitoringEvent{*ev}, s.events...)
+	return nil
+}
+
+func (s *Store) ListMonitoringEvents(_ context.Context, orgID, domainID string, limit int) ([]storage.MonitoringEvent, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if limit <= 0 {
+		limit = 50
+	}
+	var out []storage.MonitoringEvent
+	for _, ev := range s.events {
+		if ev.OrgID != orgID {
+			continue
+		}
+		if domainID != "" && ev.DomainID != domainID {
+			continue
+		}
+		out = append(out, ev)
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out, nil
+}
+
+func (s *Store) CreateAlertChannel(_ context.Context, ch *storage.AlertChannel) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ch.ID == "" {
+		ch.ID = uuid.NewString()
+	}
+	if ch.CreatedAt.IsZero() {
+		ch.CreatedAt = time.Now().UTC()
+	}
+	cp := *ch
+	s.channels[ch.ID] = &cp
+	return nil
+}
+
+func (s *Store) ListAlertChannels(_ context.Context, orgID string) ([]storage.AlertChannel, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var out []storage.AlertChannel
+	for _, ch := range s.channels {
+		if ch.OrgID == orgID {
+			out = append(out, *ch)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	return out, nil
+}
+
+func (s *Store) DeleteAlertChannel(_ context.Context, orgID, channelID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ch, ok := s.channels[channelID]
+	if !ok || ch.OrgID != orgID {
+		return storage.ErrNotFound
+	}
+	delete(s.channels, channelID)
+	return nil
+}
+
+func (s *Store) SaveAlert(_ context.Context, alert *storage.Alert) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if alert.ID == "" {
+		alert.ID = uuid.NewString()
+	}
+	if alert.CreatedAt.IsZero() {
+		alert.CreatedAt = time.Now().UTC()
+	}
+	s.alerts = append([]storage.Alert{*alert}, s.alerts...)
+	return nil
+}
+
+func (s *Store) ListAlerts(_ context.Context, orgID string, limit int) ([]storage.Alert, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if limit <= 0 {
+		limit = 50
+	}
+	var out []storage.Alert
+	for _, a := range s.alerts {
+		if a.OrgID == orgID {
+			out = append(out, a)
+			if len(out) >= limit {
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+func (s *Store) AcknowledgeAlert(_ context.Context, orgID, alertID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.alerts {
+		if s.alerts[i].ID == alertID && s.alerts[i].OrgID == orgID {
+			now := time.Now().UTC()
+			s.alerts[i].Status = "acknowledged"
+			s.alerts[i].AcknowledgedAt = &now
+			return nil
+		}
+	}
+	return storage.ErrNotFound
+}
+
+func (s *Store) SaveDMARCReport(_ context.Context, rep *storage.StoredDMARCReport) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if rep.ID == "" {
+		rep.ID = uuid.NewString()
+	}
+	if rep.ParsedAt.IsZero() {
+		rep.ParsedAt = time.Now().UTC()
+	}
+	s.dmarcReports = append([]storage.StoredDMARCReport{*rep}, s.dmarcReports...)
+	return nil
+}
+
+func (s *Store) ListDMARCReports(_ context.Context, orgID string, limit int) ([]storage.StoredDMARCReport, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if limit <= 0 {
+		limit = 50
+	}
+	var out []storage.StoredDMARCReport
+	for _, r := range s.dmarcReports {
+		if r.OrgID == orgID {
+			out = append(out, r)
+			if len(out) >= limit {
+				break
+			}
+		}
+	}
+	return out, nil
 }
 
 func (s *Store) SaveCheckResult(_ context.Context, res *storage.StoredCheckResult) error {

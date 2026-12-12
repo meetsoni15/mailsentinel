@@ -140,6 +140,16 @@ func (s *Server) buildRouter() chi.Router {
 			// Dashboard overview
 			priv.With(requirePerm(auth.PermDomainsRead)).Get("/dashboard/overview", s.handleDashboardOverview)
 
+			// Monitoring events, alerts, and DMARC reports
+			priv.With(requirePerm(auth.PermDomainsRead)).Get("/monitoring/events", s.handleListMonitoringEvents)
+			priv.With(requirePerm(auth.PermDomainsRead)).Get("/alerts", s.handleListAlerts)
+			priv.With(requirePerm(auth.PermDomainsWrite)).Post("/alerts/{id}/acknowledge", s.handleAcknowledgeAlert)
+			priv.With(requirePerm(auth.PermDomainsRead)).Get("/alert-channels", s.handleListAlertChannels)
+			priv.With(requirePerm(auth.PermOrgAdmin)).Post("/alert-channels", s.handleCreateAlertChannel)
+			priv.With(requirePerm(auth.PermOrgAdmin)).Delete("/alert-channels/{id}", s.handleDeleteAlertChannel)
+			priv.With(requirePerm(auth.PermDomainsRead)).Get("/dmarc/reports", s.handleListDMARCReports)
+			priv.With(requirePerm(auth.PermDomainsWrite)).Post("/dmarc/reports", s.handleUploadDMARCReport)
+
 			// API Key management (organization-scoped)
 			priv.With(requirePerm(auth.PermAPIKeysManage)).Get("/orgs/{id}/apikeys", s.handleListAPIKeys)
 			priv.With(requirePerm(auth.PermAPIKeysManage)).Post("/orgs/{id}/apikeys", s.handleCreateAPIKey)

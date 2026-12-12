@@ -278,6 +278,75 @@ paths:
       responses:
         '204':
           description: Revoked
+  /monitoring/events:
+    get:
+      summary: List DNS and reputation drift events
+      parameters:
+        - { name: domain_id, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: List of monitoring events
+  /alerts:
+    get:
+      summary: List recent alerts for the organization
+      responses:
+        '200':
+          description: List of alerts
+  /alerts/{id}/acknowledge:
+    post:
+      summary: Acknowledge an alert
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Alert acknowledged
+  /alert-channels:
+    get:
+      summary: List configured notification channels
+      responses:
+        '200':
+          description: List of alert channels
+    post:
+      summary: Create a webhook, Slack, or email alert channel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type, config]
+              properties:
+                name: { type: string }
+                type: { type: string, enum: [webhook, slack, email] }
+                config: { type: object }
+      responses:
+        '201':
+          description: Alert channel created
+  /alert-channels/{id}:
+    delete:
+      summary: Delete an alert channel
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204':
+          description: Deleted
+  /dmarc/reports:
+    get:
+      summary: List stored DMARC aggregate reports
+      responses:
+        '200':
+          description: List of DMARC reports
+    post:
+      summary: Parse and persist an RFC 7489 DMARC aggregate XML report
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            schema:
+              type: string
+      responses:
+        '201':
+          description: DMARC report parsed and stored
 components:
   securitySchemes:
     BearerAuth:

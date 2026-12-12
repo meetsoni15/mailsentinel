@@ -14,6 +14,23 @@
   </div>
 
   <div class="card p-6">
+    <h2 class="text-base font-semibold text-white mb-1">Alert Notification Channels</h2>
+    <p class="text-xs text-slate-400 mb-4">Configure SSRF-guarded HTTPS Webhook or Slack endpoints for DNS/authentication drift alerts.</p>
+    <form hx-post="/ui/settings/channels" hx-target="#alert-channels" class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-4">
+      <input type="text" name="name" required placeholder="Channel name" class="sm:col-span-4 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-sky-500 focus:outline-none">
+      <select name="type" class="sm:col-span-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-sky-500 focus:outline-none">
+        <option value="webhook">Webhook</option>
+        <option value="slack">Slack</option>
+      </select>
+      <input type="url" name="url" required placeholder="https://hooks.example.com/..." class="sm:col-span-4 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm mono focus:border-sky-500 focus:outline-none">
+      <button type="submit" class="sm:col-span-2 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">Add Channel</button>
+    </form>
+    <div id="alert-channels">
+      {{template "alert_channels" .}}
+    </div>
+  </div>
+
+  <div class="card p-6">
     <h2 class="text-base font-semibold text-white mb-2">Privacy &amp; Retention Policy</h2>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
       <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">

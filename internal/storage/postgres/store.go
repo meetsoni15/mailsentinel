@@ -542,6 +542,247 @@ func (s *Store) GetDashboardOverview(ctx context.Context, orgID string) (*storag
 	return ov, nil
 }
 
+func (s *Store) ListDueMonitoringJobs(ctx context.Context, now time.Time, limit int) ([]storage.MonitoringJob, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT j.id, j.org_id::text, j.domain_id::text, d.domain, j.interval_seconds, j.checks, j.status, j.last_run, j.next_run
+		FROM monitoring_jobs j
+		JOIN domains d ON d.id = j.domain_id
+		WHERE j.status = 'active' AND j.next_run <= $1
+		ORDER BY j.next_run ASC
+		LIMIT $2`, now, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []storage.MonitoringJob
+	for rows.Next() {
+		var j storage.MonitoringJob
+		var checksRaw []byte
+		if err := rows.Scan(&j.ID, &j.OrgID, &j.DomainID, &j.Domain, &j.IntervalSeconds, &checksRaw, &j.Status, &j.LastRun, &j.NextRun); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal(checksRaw, &j.Checks)
+		out = append(out, j)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) UpdateMonitoringJobRun(ctx context.Context, jobID string, lastRun, nextRun time.Time) error {
+	tag, err := s.pool.Exec(ctx, `
+		UPDATE monitoring_jobs SET last_run = $2, next_run = $3 WHERE id = $1`,
+		jobID, lastRun, nextRun)
+	if err != nil {
+		return mapPGErr(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return storage.ErrNotFound
+	}
+	return nil
+}
+
+func (s *Store) GetLatestDNSSnapshot(ctx context.Context, domainID string) (*storage.DNSSnapshot, error) {
+	var snap storage.DNSSnapshot
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, domain_id::text, records, record_hash, captured_at
+		FROM dns_snapshots WHERE domain_id = $1
+		ORDER BY captured_at DESC LIMIT 1`, domainID,
+	).Scan(&snap.ID, &snap.DomainID, &snap.Records, &snap.RecordHash, &snap.CapturedAt)
+	if err != nil {
+		return nil, mapPGErr(err)
+	}
+	return &snap, nil
+}
+
+func (s *Store) SaveDNSSnapshot(ctx context.Context, snap *storage.DNSSnapshot) error {
+	return s.pool.QueryRow(ctx, `
+		INSERT INTO dns_snapshots (domain_id, records, record_hash)
+		VALUES ($1, $2, $3)
+		RETURNING id, captured_at`,
+		snap.DomainID, snap.Records, snap.RecordHash,
+	).Scan(&snap.ID, &snap.CapturedAt)
+}
+
+func (s *Store) SaveMonitoringEvent(ctx context.Context, ev *storage.MonitoringEvent) error {
+	return s.pool.QueryRow(ctx, `
+		INSERT INTO monitoring_events (job_id, domain_id, event_type, severity, old_value, new_value)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id, detected_at`,
+		nullUUID(ev.JobID), ev.DomainID, ev.EventType, defaultStr(ev.Severity, "medium"), ev.OldValue, ev.NewValue,
+	).Scan(&ev.ID, &ev.DetectedAt)
+}
+
+func (s *Store) ListMonitoringEvents(ctx context.Context, orgID, domainID string, limit int) ([]storage.MonitoringEvent, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT e.id, COALESCE(e.job_id::text,''), d.org_id::text, e.domain_id::text, d.domain,
+		       e.event_type, e.severity, e.old_value, e.new_value, e.detected_at
+		FROM monitoring_events e
+		JOIN domains d ON d.id = e.domain_id
+		WHERE d.org_id = $1 AND ($2 = '' OR e.domain_id::text = $2)
+		ORDER BY e.detected_at DESC
+		LIMIT $3`, orgID, domainID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []storage.MonitoringEvent
+	for rows.Next() {
+		var ev storage.MonitoringEvent
+		if err := rows.Scan(&ev.ID, &ev.JobID, &ev.OrgID, &ev.DomainID, &ev.Domain, &ev.EventType, &ev.Severity, &ev.OldValue, &ev.NewValue, &ev.DetectedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, ev)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) CreateAlertChannel(ctx context.Context, ch *storage.AlertChannel) error {
+	return s.pool.QueryRow(ctx, `
+		INSERT INTO alert_channels (org_id, name, type, config, enabled)
+		VALUES ($1, $2, $3, $4, $5)
+		RETURNING id, created_at`,
+		ch.OrgID, ch.Name, ch.Type, ch.Config, ch.Enabled,
+	).Scan(&ch.ID, &ch.CreatedAt)
+}
+
+func (s *Store) ListAlertChannels(ctx context.Context, orgID string) ([]storage.AlertChannel, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, org_id::text, name, type, config, enabled, created_at
+		FROM alert_channels WHERE org_id = $1 ORDER BY created_at DESC`, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []storage.AlertChannel
+	for rows.Next() {
+		var ch storage.AlertChannel
+		if err := rows.Scan(&ch.ID, &ch.OrgID, &ch.Name, &ch.Type, &ch.Config, &ch.Enabled, &ch.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, ch)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) DeleteAlertChannel(ctx context.Context, orgID, channelID string) error {
+	tag, err := s.pool.Exec(ctx, `DELETE FROM alert_channels WHERE id = $1 AND org_id = $2`, channelID, orgID)
+	if err != nil {
+		return mapPGErr(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return storage.ErrNotFound
+	}
+	return nil
+}
+
+func (s *Store) SaveAlert(ctx context.Context, alert *storage.Alert) error {
+	return s.pool.QueryRow(ctx, `
+		INSERT INTO alerts (org_id, event_id, channel_id, severity, message, status, sent_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		RETURNING id, created_at`,
+		alert.OrgID, nullUUID(alert.EventID), nullUUID(alert.ChannelID), alert.Severity, alert.Message, defaultStr(alert.Status, "pending"), alert.SentAt,
+	).Scan(&alert.ID, &alert.CreatedAt)
+}
+
+func (s *Store) ListAlerts(ctx context.Context, orgID string, limit int) ([]storage.Alert, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, org_id::text, COALESCE(event_id::text,''), COALESCE(channel_id::text,''), severity, message, status, sent_at, acknowledged_at, created_at
+		FROM alerts WHERE org_id = $1 ORDER BY created_at DESC LIMIT $2`, orgID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []storage.Alert
+	for rows.Next() {
+		var a storage.Alert
+		if err := rows.Scan(&a.ID, &a.OrgID, &a.EventID, &a.ChannelID, &a.Severity, &a.Message, &a.Status, &a.SentAt, &a.AcknowledgedAt, &a.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) AcknowledgeAlert(ctx context.Context, orgID, alertID string) error {
+	tag, err := s.pool.Exec(ctx, `
+		UPDATE alerts SET status = 'acknowledged', acknowledged_at = NOW()
+		WHERE id = $1 AND org_id = $2`, alertID, orgID)
+	if err != nil {
+		return mapPGErr(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return storage.ErrNotFound
+	}
+	return nil
+}
+
+func (s *Store) SaveDMARCReport(ctx context.Context, rep *storage.StoredDMARCReport) error {
+	metaJSON, _ := json.Marshal(map[string]any{
+		"policy":         rep.Policy,
+		"total_messages": rep.TotalMessages,
+		"passed_count":   rep.PassedCount,
+		"failed_count":   rep.FailedCount,
+		"senders":        rep.Senders,
+	})
+	return s.pool.QueryRow(ctx, `
+		INSERT INTO dmarc_reports (org_id, domain, reporter, report_id, date_range_begin, date_range_end, policy_published)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		ON CONFLICT (org_id, reporter, report_id) DO UPDATE SET policy_published = EXCLUDED.policy_published
+		RETURNING id, parsed_at`,
+		rep.OrgID, rep.Domain, rep.Reporter, rep.ReportID, rep.DateBegin, rep.DateEnd, metaJSON,
+	).Scan(&rep.ID, &rep.ParsedAt)
+}
+
+func (s *Store) ListDMARCReports(ctx context.Context, orgID string, limit int) ([]storage.StoredDMARCReport, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, org_id::text, domain, reporter, report_id, date_range_begin, date_range_end, policy_published, parsed_at
+		FROM dmarc_reports WHERE org_id = $1 ORDER BY parsed_at DESC LIMIT $2`, orgID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []storage.StoredDMARCReport
+	for rows.Next() {
+		var r storage.StoredDMARCReport
+		var metaRaw []byte
+		if err := rows.Scan(&r.ID, &r.OrgID, &r.Domain, &r.Reporter, &r.ReportID, &r.DateBegin, &r.DateEnd, &metaRaw, &r.ParsedAt); err != nil {
+			return nil, err
+		}
+		var meta struct {
+			Policy        string          `json:"policy"`
+			TotalMessages int             `json:"total_messages"`
+			PassedCount   int             `json:"passed_count"`
+			FailedCount   int             `json:"failed_count"`
+			Senders       json.RawMessage `json:"senders"`
+		}
+		if json.Unmarshal(metaRaw, &meta) == nil {
+			r.Policy = meta.Policy
+			r.TotalMessages = meta.TotalMessages
+			r.PassedCount = meta.PassedCount
+			r.FailedCount = meta.FailedCount
+			r.Senders = meta.Senders
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
 func (s *Store) WriteAuditLog(ctx context.Context, entry *storage.AuditLog) error {
 	details := entry.Details
 	if len(details) == 0 {

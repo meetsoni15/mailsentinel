@@ -32,7 +32,12 @@ MailSentinel consists of a standalone Go library (`pkg/mailsentinel`), optional 
 
 - **Web Interface (`web/`, `internal/ui/`)**
   - Dark-themed Go `html/template` + HTMX + Tailwind CSS + Chart.js dashboard served directly by `cmd/api`
-  - Pages: `/dashboard`, `/email`, `/domain`, `/ip`, `/monitoring`, `/dmarc` (RFC 7489 XML/gzip report analyzer), `/threats` (lookalike domain generator & provider status), and `/settings` (API keys & retention settings)
+  - Pages: `/dashboard`, `/email`, `/domain`, `/ip`, `/monitoring` (scheduled checks, DNS drift timeline, alert acknowledgment), `/dmarc` (RFC 7489 XML/gzip report analyzer & history), `/threats` (lookalike domain generator & provider status), and `/settings` (API keys, alert channels & retention settings)
+
+- **Background Worker & Alerting (`cmd/worker`, `internal/monitoring/`, `internal/notifications/`)**
+  - Continuous domain monitoring scheduler with canonical SHA-256 DNS/auth snapshot diffing (`spf_changed`, `dmarc_changed`, `mx_changed`, `ns_changed`, `score_dropped`)
+  - Alert dispatcher with SSRF-safe HMAC-SHA256 webhooks, Slack webhooks, optional SMTP email notifications, and 1-hour deduplication
+  - Worker health & readiness endpoints (`/health`, `/ready`) on `:8081` (`MAILSENTINEL_WORKER_ADDR`)
   - Double-submit CSRF protection and `HttpOnly` JWT session cookies
 
 ## Quick Start
@@ -57,6 +62,10 @@ MAILSENTINEL_DATABASE_DSN="postgres://user:pass@localhost:5432/mailsentinel?sslm
 
 ./bin/mailsentinel-api
 # Open http://localhost:8080/ in a browser for the Web UI or /api/v1/ for the REST API
+
+# Optional background monitoring & alerting worker (uses same DB DSN)
+go build -o bin/mailsentinel-worker ./cmd/worker
+./bin/mailsentinel-worker
 ```
 
 ## Development

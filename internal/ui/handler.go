@@ -137,6 +137,7 @@ func (h *Handler) Mount(r chi.Router) {
 			authed.Post("/ui/monitoring/domains", h.handleMonitoringAdd)
 			authed.Post("/ui/monitoring/domains/{id}/enable", h.handleMonitoringEnable)
 			authed.Delete("/ui/monitoring/domains/{id}", h.handleMonitoringDelete)
+			authed.Post("/ui/monitoring/alerts/{id}/ack", h.handleMonitoringAckAlert)
 
 			authed.Get("/dmarc", h.handleDMARCPage)
 			authed.Post("/ui/dmarc/parse", h.handleDMARCParsePartial)
@@ -147,6 +148,8 @@ func (h *Handler) Mount(r chi.Router) {
 			authed.Get("/settings", h.handleSettingsPage)
 			authed.Post("/ui/settings/apikeys", h.handleSettingsCreateAPIKey)
 			authed.Delete("/ui/settings/apikeys/{id}", h.handleSettingsRevokeAPIKey)
+			authed.Post("/ui/settings/channels", h.handleSettingsCreateChannel)
+			authed.Delete("/ui/settings/channels/{id}", h.handleSettingsDeleteChannel)
 		})
 	})
 }
@@ -474,11 +477,24 @@ func (h *Handler) handleIPCheckPartial(w http.ResponseWriter, r *http.Request) {
 // Monitoring Handlers
 // --------------------------------------------------------------------------
 
+func (h *Handler) monitoringData(ctx context.Context, orgID, errMsg string) map[string]any {
+	domains, _, _ := h.store.ListDomains(ctx, orgID, 1, 100)
+	events, _ := h.store.ListMonitoringEvents(ctx, orgID, "", 25)
+	alerts, _ := h.store.ListAlerts(ctx, orgID, 25)
+	return map[string]any{
+		"Domains": domains,
+		"Events":  events,
+		"Alerts":  alerts,
+		"Error":   errMsg,
+	}
+}
+
 func (h *Handler) handleMonitoringPage(w http.ResponseWriter, r *http.Request) {
 	data := h.baseData(w, r, "Domain Monitoring", "monitoring")
 	su := r.Context().Value(ctxSessionUser).(sessionUser)
-	domains, _, _ := h.store.ListDomains(r.Context(), su.OrgID, 1, 100)
-	data["Domains"] = domains
+	for k, v := range h.monitoringData(r.Context(), su.OrgID, "") {
+		data[k] = v
+	}
 	h.renderPage(w, "monitoring", data)
 }
 
@@ -494,8 +510,7 @@ func (h *Handler) handleMonitoringAdd(w http.ResponseWriter, r *http.Request) {
 			errMsg = err.Error()
 		}
 	}
-	domains, _, _ := h.store.ListDomains(r.Context(), su.OrgID, 1, 100)
-	h.renderPartial(w, "monitoring_list", map[string]any{"Domains": domains, "Error": errMsg})
+	h.renderPartial(w, "monitoring_list", h.monitoringData(r.Context(), su.OrgID, errMsg))
 }
 
 func (h *Handler) handleMonitoringEnable(w http.ResponseWriter, r *http.Request) {
@@ -505,16 +520,21 @@ func (h *Handler) handleMonitoringEnable(w http.ResponseWriter, r *http.Request)
 	if err := h.store.EnableMonitoring(r.Context(), su.OrgID, id, 3600, []string{"dns", "spf", "dmarc"}); err != nil {
 		errMsg = err.Error()
 	}
-	domains, _, _ := h.store.ListDomains(r.Context(), su.OrgID, 1, 100)
-	h.renderPartial(w, "monitoring_list", map[string]any{"Domains": domains, "Error": errMsg})
+	h.renderPartial(w, "monitoring_list", h.monitoringData(r.Context(), su.OrgID, errMsg))
 }
 
 func (h *Handler) handleMonitoringDelete(w http.ResponseWriter, r *http.Request) {
 	su := r.Context().Value(ctxSessionUser).(sessionUser)
 	id := chi.URLParam(r, "id")
 	_ = h.store.DeleteDomain(r.Context(), su.OrgID, id)
-	domains, _, _ := h.store.ListDomains(r.Context(), su.OrgID, 1, 100)
-	h.renderPartial(w, "monitoring_list", map[string]any{"Domains": domains})
+	h.renderPartial(w, "monitoring_list", h.monitoringData(r.Context(), su.OrgID, ""))
+}
+
+func (h *Handler) handleMonitoringAckAlert(w http.ResponseWriter, r *http.Request) {
+	su := r.Context().Value(ctxSessionUser).(sessionUser)
+	id := chi.URLParam(r, "id")
+	_ = h.store.AcknowledgeAlert(r.Context(), su.OrgID, id)
+	h.renderPartial(w, "monitoring_list", h.monitoringData(r.Context(), su.OrgID, ""))
 }
 
 // --------------------------------------------------------------------------
@@ -522,10 +542,15 @@ func (h *Handler) handleMonitoringDelete(w http.ResponseWriter, r *http.Request)
 // --------------------------------------------------------------------------
 
 func (h *Handler) handleDMARCPage(w http.ResponseWriter, r *http.Request) {
-	h.renderPage(w, "dmarc", h.baseData(w, r, "DMARC Analytics", "dmarc"))
+	data := h.baseData(w, r, "DMARC Analytics", "dmarc")
+	su := r.Context().Value(ctxSessionUser).(sessionUser)
+	reports, _ := h.store.ListDMARCReports(r.Context(), su.OrgID, 25)
+	data["Reports"] = reports
+	h.renderPage(w, "dmarc", data)
 }
 
 func (h *Handler) handleDMARCParsePartial(w http.ResponseWriter, r *http.Request) {
+	su := r.Context().Value(ctxSessionUser).(sessionUser)
 	if err := r.ParseMultipartForm(6 << 20); err != nil {
 		h.renderPartial(w, "dmarc_report", map[string]any{"Error": "Invalid upload: " + err.Error()})
 		return
@@ -547,6 +572,21 @@ func (h *Handler) handleDMARCParsePartial(w http.ResponseWriter, r *http.Request
 		h.renderPartial(w, "dmarc_report", map[string]any{"Error": err.Error()})
 		return
 	}
+
+	sendersRaw, _ := json.Marshal(rep.Senders)
+	_ = h.store.SaveDMARCReport(r.Context(), &storage.StoredDMARCReport{
+		OrgID:         su.OrgID,
+		Domain:        rep.Domain,
+		Reporter:      rep.Reporter,
+		ReportID:      rep.ReportID,
+		DateBegin:     rep.DateBegin,
+		DateEnd:       rep.DateEnd,
+		Policy:        rep.Policy,
+		TotalMessages: rep.TotalMessages,
+		PassedCount:   rep.PassedCount,
+		FailedCount:   rep.FailedCount,
+		Senders:       sendersRaw,
+	})
 
 	chartCfg, _ := json.Marshal(map[string]any{
 		"type": "bar",
@@ -610,7 +650,9 @@ func (h *Handler) handleSettingsPage(w http.ResponseWriter, r *http.Request) {
 	data := h.baseData(w, r, "Settings", "settings")
 	su := r.Context().Value(ctxSessionUser).(sessionUser)
 	keys, _ := h.store.ListAPIKeys(r.Context(), su.OrgID)
+	channels, _ := h.store.ListAlertChannels(r.Context(), su.OrgID)
 	data["APIKeys"] = keys
+	data["Channels"] = channels
 	data["Privacy"] = h.cfg.Privacy
 	data["Retention"] = h.cfg.Retention
 	h.renderPage(w, "settings", data)
@@ -659,4 +701,40 @@ func (h *Handler) handleSettingsRevokeAPIKey(w http.ResponseWriter, r *http.Requ
 	_ = h.store.RevokeAPIKey(r.Context(), su.OrgID, id)
 	keys, _ := h.store.ListAPIKeys(r.Context(), su.OrgID)
 	h.renderPartial(w, "apikey_list", map[string]any{"APIKeys": keys})
+}
+
+func (h *Handler) handleSettingsCreateChannel(w http.ResponseWriter, r *http.Request) {
+	su := r.Context().Value(ctxSessionUser).(sessionUser)
+	name := strings.TrimSpace(r.FormValue("name"))
+	chType := strings.ToLower(strings.TrimSpace(r.FormValue("type")))
+	targetURL := strings.TrimSpace(r.FormValue("url"))
+
+	var errMsg string
+	if name == "" || targetURL == "" {
+		errMsg = "Channel name and webhook URL are required."
+	} else if chType != "webhook" && chType != "slack" {
+		errMsg = "Channel type must be webhook or slack."
+	} else {
+		cfgRaw, _ := json.Marshal(map[string]string{"url": targetURL})
+		if err := h.store.CreateAlertChannel(r.Context(), &storage.AlertChannel{
+			OrgID:   su.OrgID,
+			Name:    name,
+			Type:    chType,
+			Config:  cfgRaw,
+			Enabled: true,
+		}); err != nil {
+			errMsg = err.Error()
+		}
+	}
+
+	channels, _ := h.store.ListAlertChannels(r.Context(), su.OrgID)
+	h.renderPartial(w, "alert_channels", map[string]any{"Channels": channels, "Error": errMsg})
+}
+
+func (h *Handler) handleSettingsDeleteChannel(w http.ResponseWriter, r *http.Request) {
+	su := r.Context().Value(ctxSessionUser).(sessionUser)
+	id := chi.URLParam(r, "id")
+	_ = h.store.DeleteAlertChannel(r.Context(), su.OrgID, id)
+	channels, _ := h.store.ListAlertChannels(r.Context(), su.OrgID)
+	h.renderPartial(w, "alert_channels", map[string]any{"Channels": channels})
 }
