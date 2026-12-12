@@ -1,0 +1,118 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mailsentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mailsentinel_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-mailsentinel}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mailsentinel} -d ${POSTGRES_DB:-mailsentinel}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      MAILSENTINEL_ENV: ${MAILSENTINEL_ENV:-production}
+      MAILSENTINEL_HOST: 0.0.0.0
+      MAILSENTINEL_PORT: 8080
+      MAILSENTINEL_DATABASE_DSN: postgres://${POSTGRES_USER:-mailsentinel}:${POSTGRES_PASSWORD:-mailsentinel_dev_password}@postgres:5432/${POSTGRES_DB:-mailsentinel}?sslmode=disable
+      MAILSENTINEL_REDIS_ADDR: redis:6379
+      MAILSENTINEL_JWT_SECRET: ${MAILSENTINEL_JWT_SECRET:-change-this-jwt-secret-minimum-32-chars}
+      MAILSENTINEL_HMAC_SECRET: ${MAILSENTINEL_HMAC_SECRET:-change-this-hmac-secret-minimum-32-chars}
+      MAILSENTINEL_DNS_RESOLVER: ${MAILSENTINEL_DNS_RESOLVER:-1.1.1.1:53}
+      MAILSENTINEL_ABUSEIPDB_KEY: ${MAILSENTINEL_ABUSEIPDB_KEY:-}
+      MAILSENTINEL_VIRUSTOTAL_KEY: ${MAILSENTINEL_VIRUSTOTAL_KEY:-}
+      MAILSENTINEL_SAFEBROWSING_KEY: ${MAILSENTINEL_SAFEBROWSING_KEY:-}
+      MAILSENTINEL_URLHAUS_KEY: ${MAILSENTINEL_URLHAUS_KEY:-}
+      MAILSENTINEL_SPAMHAUS_DQS_KEY: ${MAILSENTINEL_SPAMHAUS_DQS_KEY:-}
+    ports:
+      - "${MAILSENTINEL_HTTP_BIND:-127.0.0.1:8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/v1/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    entrypoint: ["/usr/local/bin/mailsentinel-worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      MAILSENTINEL_ENV: ${MAILSENTINEL_ENV:-production}
+      MAILSENTINEL_DATABASE_DSN: postgres://${POSTGRES_USER:-mailsentinel}:${POSTGRES_PASSWORD:-mailsentinel_dev_password}@postgres:5432/${POSTGRES_DB:-mailsentinel}?sslmode=disable
+      MAILSENTINEL_REDIS_ADDR: redis:6379
+      MAILSENTINEL_DNS_RESOLVER: ${MAILSENTINEL_DNS_RESOLVER:-1.1.1.1:53}
+      MAILSENTINEL_JWT_SECRET: ${MAILSENTINEL_JWT_SECRET:-change-this-jwt-secret-minimum-32-chars}
+      MAILSENTINEL_HMAC_SECRET: ${MAILSENTINEL_HMAC_SECRET:-change-this-hmac-secret-minimum-32-chars}
+      MAILSENTINEL_WORKER_ADDR: :8081
+      MAILSENTINEL_SMTP_HOST: ${MAILSENTINEL_SMTP_HOST:-}
+      MAILSENTINEL_SMTP_PORT: ${MAILSENTINEL_SMTP_PORT:-587}
+      MAILSENTINEL_SMTP_USER: ${MAILSENTINEL_SMTP_USER:-}
+      MAILSENTINEL_SMTP_PASS: ${MAILSENTINEL_SMTP_PASS:-}
+      MAILSENTINEL_SMTP_FROM: ${MAILSENTINEL_SMTP_FROM:-}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: ["observability"]
+    restart: unless-stopped
+    volumes:
+      - ./deployments/docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  cloudflared:
+    image: cloudflare/cloudflared:2024.12.2
+    profiles: ["cloudflare"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      api:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  pgdata:

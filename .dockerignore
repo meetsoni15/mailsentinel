@@ -1,0 +1,13 @@
+.git
+.github
+bin
+coverage.txt
+coverage.html
+*.md
+!README.md
+plan.md
+claude.md
+global.md
+.env
+deployments/terraform/.terraform
+deployments/terraform/*.tfstate*

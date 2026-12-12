@@ -1,0 +1,69 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailsentinel-worker
+  namespace: mailsentinel
+spec:
+  selector:
+    app: mailsentinel-worker
+  ports:
+    - name: health
+      port: 8081
+      targetPort: 8081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailsentinel-worker
+  namespace: mailsentinel
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mailsentinel-worker
+  template:
+    metadata:
+      labels:
+        app: mailsentinel-worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: ghcr.io/meetsoni15/mailsentinel:latest
+          command: ["/usr/local/bin/mailsentinel-worker"]
+          ports:
+            - containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: mailsentinel-config
+            - secretRef:
+                name: mailsentinel-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8081
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mailsentinel-config
+  namespace: mailsentinel
+data:
+  MAILSENTINEL_ENV: "production"
+  MAILSENTINEL_HOST: "0.0.0.0"
+  MAILSENTINEL_PORT: "8080"
+  MAILSENTINEL_WORKER_ADDR: ":8081"
+  MAILSENTINEL_REDIS_ADDR: "mailsentinel-redis:6379"
+  MAILSENTINEL_DNS_RESOLVER: "1.1.1.1:53"

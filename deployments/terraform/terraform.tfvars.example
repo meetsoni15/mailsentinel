@@ -1,0 +1,9 @@
+kubeconfig_path = "~/.kube/config"
+namespace       = "mailsentinel"
+image           = "ghcr.io/meetsoni15/mailsentinel:v1.0.0"
+replicas        = 2
+database_dsn    = "postgres://mailsentinel:REPLACE_PASSWORD@db.example.internal:5432/mailsentinel?sslmode=require"
+redis_addr      = "mailsentinel-redis:6379"
+jwt_secret      = "REPLACE_WITH_64_CHAR_RANDOM_SECRET"
+hmac_secret     = "REPLACE_WITH_64_CHAR_RANDOM_SECRET"
+dns_resolver    = "1.1.1.1:53"

@@ -1,0 +1,7 @@
+name = "mailsentinel-edge-proxy"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+[vars]
+# Point to your Cloudflare Tunnel hostname or origin URL
+ORIGIN_URL = "https://origin-mailsentinel.example.com"

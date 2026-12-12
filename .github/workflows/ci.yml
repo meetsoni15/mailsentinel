@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    name: Vet, Lint, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -s -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted files:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: latest
+
+      - name: Run unit, integration, and race tests
+        run: go test -race -count=1 ./...
+
+      - name: Run parser fuzz smoke tests
+        run: |
+          go test -fuzz=FuzzParseEmail -fuzztime=5s ./pkg/mailsentinel/
+          go test -fuzz=FuzzParseSPFRecord -fuzztime=5s ./pkg/mailsentinel/
+          go test -fuzz=FuzzParseDMARCTags -fuzztime=5s ./pkg/mailsentinel/
+          go test -fuzz=FuzzParseAggregateReport -fuzztime=5s ./internal/dmarc/
+
+      - name: Build binaries
+        run: |
+          go build ./cmd/cli
+          go build ./cmd/api
+          go build ./cmd/worker
+          go build ./examples/basic
+
+      - name: Vulnerability scan (govulncheck)
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+
+  docker-build:
+    name: Docker Build Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build main container image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: false
+          tags: mailsentinel:ci
+
+      - name: Build CLI container image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./deployments/docker/Dockerfile.cli
+          push: false
+          load: false
+          tags: mailsentinel-cli:ci
+
+  terraform-validate:
+    name: Terraform Format & Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive deployments/

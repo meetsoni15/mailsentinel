@@ -68,6 +68,25 @@ go build -o bin/mailsentinel-worker ./cmd/worker
 ./bin/mailsentinel-worker
 ```
 
+## Deployment & CI/CD
+
+- **Docker Compose**: Run `cp .env.example .env && docker compose up -d --build` (add `--profile cloudflare` for Cloudflare Tunnel or `--profile observability` for Prometheus)
+- **Kubernetes**: Apply `deployments/kubernetes/secrets.example.yaml` + `kubectl apply -k deployments/kubernetes/`
+- **Terraform & Cloudflare**: Provision Kubernetes deployments (`deployments/terraform/`) or Cloudflare Zero Trust Tunnel + WAF rules (`deployments/cloudflare/terraform/`) and edge proxy Workers (`deployments/cloudflare/worker/`)
+- **GitHub Actions**: CI workflow (`.github/workflows/ci.yml`) runs `gofmt`, `go vet`, `golangci-lint`, `-race` tests, fuzz smoke tests, `govulncheck`, Docker builds, and Terraform format checks; tagged `v*.*.*` releases trigger `.github/workflows/release.yml`
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Library Guide](docs/library-guide.md)
+- [CLI Reference](docs/cli-reference.md)
+- [REST API Reference](docs/api-reference.md) & [OpenAPI 3.1 Spec](docs/openapi.yaml)
+- [Configuration Reference](docs/configuration.md)
+- [Security & Privacy Model](docs/security.md)
+- [Providers Guide](docs/providers.md)
+- [Deployment Guide](docs/deployment.md) & [Cloudflare Guide](deployments/cloudflare/README.md)
+- [Changelog](CHANGELOG.md)
+
 ## Development
 
 ```sh

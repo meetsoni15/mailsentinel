@@ -1,0 +1,19 @@
+# syntax=docker/dockerfile:1.7
+
+FROM golang:1.26-alpine AS builder
+
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+ARG VERSION=dev
+ENV CGO_ENABLED=0
+RUN go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/mailsentinel ./cmd/cli
+
+FROM gcr.io/distroless/static-debian12:nonroot
+
+COPY --from=builder /out/mailsentinel /usr/local/bin/mailsentinel
+
+USER nonroot:nonroot
+ENTRYPOINT ["/usr/local/bin/mailsentinel"]
