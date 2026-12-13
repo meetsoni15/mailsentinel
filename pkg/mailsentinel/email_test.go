@@ -66,7 +66,7 @@ func TestCheckEmail_Comprehensive(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New() err: %v", err)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 
 	ctx := context.Background()
 

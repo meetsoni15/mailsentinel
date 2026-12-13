@@ -75,7 +75,7 @@ func TestEngine_DetectsDNSAndAuthDrift(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ms.New: %v", err)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 
 	store := memory.NewStore()
 	ctx := context.Background()

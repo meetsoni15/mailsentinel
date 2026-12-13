@@ -560,7 +560,7 @@ func (h *Handler) handleDMARCParsePartial(w http.ResponseWriter, r *http.Request
 		h.renderPartial(w, "dmarc_report", map[string]any{"Error": "Please select an XML or .xml.gz report file."})
 		return
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	raw, err := io.ReadAll(io.LimitReader(file, 6<<20))
 	if err != nil {

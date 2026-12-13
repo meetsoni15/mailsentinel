@@ -194,7 +194,8 @@ func analyzeDKIMKey(result *DKIMResult, pubKeyB64 string) {
 		return
 	}
 
-	if result.KeyType == "rsa" {
+	switch result.KeyType {
+	case "rsa":
 		pub, err := x509.ParsePKIXPublicKey(keyBytes)
 		if err != nil {
 			pub2, err2 := x509.ParsePKCS1PublicKey(keyBytes)
@@ -252,7 +253,7 @@ func analyzeDKIMKey(result *DKIMResult, pubKeyB64 string) {
 				})
 			}
 		}
-	} else if result.KeyType == "ed25519" {
+	case "ed25519":
 		result.KeyLength = 256
 		result.Findings = append(result.Findings, Finding{
 			ID:          "dkim_ed25519_key",

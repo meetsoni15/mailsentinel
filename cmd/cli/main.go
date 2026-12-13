@@ -231,7 +231,7 @@ func (a *app) writeOutput(w io.Writer, data any, csvRows [][]string, textFn func
 	case "yaml":
 		enc := yaml.NewEncoder(w)
 		enc.SetIndent(2)
-		defer enc.Close()
+		defer func() { _ = enc.Close() }()
 		return enc.Encode(data)
 	case "csv":
 		cw := csv.NewWriter(w)
@@ -296,7 +296,7 @@ func (a *app) newEmailCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer scanner.Close()
+			defer func() { _ = scanner.Close() }()
 
 			res, err := scanner.CheckEmail(context.Background(), args[0])
 			if err != nil {
@@ -334,7 +334,7 @@ func (a *app) newEmailCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer scanner.Close()
+			defer func() { _ = scanner.Close() }()
 
 			res, err := scanner.AnalyzeEmail(context.Background(), args[0])
 			if err != nil {
@@ -381,7 +381,7 @@ func (a *app) newDomainCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer scanner.Close()
+			defer func() { _ = scanner.Close() }()
 
 			res, err := scanner.CheckDomain(context.Background(), args[0])
 			if err != nil {
@@ -424,7 +424,7 @@ func (a *app) newDomainCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer scanner.Close()
+			defer func() { _ = scanner.Close() }()
 
 			res, err := scanner.CheckDomain(context.Background(), args[0])
 			if err != nil {
@@ -476,7 +476,7 @@ func (a *app) newDomainCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer scanner.Close()
+			defer func() { _ = scanner.Close() }()
 
 			res, err := scanner.CheckMX(context.Background(), args[0])
 			if err != nil {
@@ -508,7 +508,7 @@ func (a *app) newDomainCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer scanner.Close()
+			defer func() { _ = scanner.Close() }()
 
 			res, err := scanner.CheckSPF(context.Background(), args[0])
 			if err != nil {
@@ -540,7 +540,7 @@ func (a *app) newDomainCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer scanner.Close()
+			defer func() { _ = scanner.Close() }()
 
 			res, err := scanner.CheckDKIM(context.Background(), args[0], dkimSelector)
 			if err != nil {
@@ -573,7 +573,7 @@ func (a *app) newDomainCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer scanner.Close()
+			defer func() { _ = scanner.Close() }()
 
 			res, err := scanner.CheckDMARC(context.Background(), args[0])
 			if err != nil {
@@ -612,7 +612,7 @@ func (a *app) newIPCmd() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		defer scanner.Close()
+		defer func() { _ = scanner.Close() }()
 
 		res, err := scanner.CheckIP(context.Background(), args[0])
 		if err != nil {
@@ -680,7 +680,7 @@ func (a *app) runDomainReport(cmd *cobra.Command, domain string) error {
 	if err != nil {
 		return err
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 
 	res, err := scanner.AnalyzeDomain(context.Background(), domain)
 	if err != nil {

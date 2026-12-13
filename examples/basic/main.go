@@ -20,7 +20,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("initialize scanner: %v", err)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 
 	emailRes, err := scanner.CheckEmail(ctx, "hello@example.com")
 	if err != nil {

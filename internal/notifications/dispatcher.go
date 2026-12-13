@@ -180,7 +180,7 @@ func (d *Dispatcher) postJSON(ctx context.Context, targetURL, secret string, bod
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return fmt.Errorf("webhook status %d", resp.StatusCode)
 	}

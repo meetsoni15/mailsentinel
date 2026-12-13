@@ -64,7 +64,7 @@ func (p *AbuseIPDBProvider) CheckIP(ctx context.Context, ip string) ([]ms.Findin
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ms.ErrProviderError, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusTooManyRequests {
 		return nil, ms.ErrRateLimited
@@ -177,7 +177,7 @@ func (p *VirusTotalProvider) queryResource(ctx context.Context, kind, target str
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ms.ErrProviderError, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, nil
@@ -300,7 +300,7 @@ func (p *SafeBrowsingProvider) CheckDomain(ctx context.Context, domain string) (
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ms.ErrProviderError, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusTooManyRequests {
 		return nil, ms.ErrRateLimited
@@ -389,7 +389,7 @@ func (p *URLhausProvider) queryHost(ctx context.Context, host string) ([]ms.Find
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ms.ErrProviderError, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusTooManyRequests {
 		return nil, ms.ErrRateLimited
@@ -510,7 +510,7 @@ func (p *OpenPhishProvider) ensureFeed(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("%w: %v", ms.ErrProviderError, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return fmt.Errorf("%w: openphish status %d", ms.ErrProviderError, resp.StatusCode)

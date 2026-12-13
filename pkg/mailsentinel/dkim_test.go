@@ -59,7 +59,7 @@ func TestAnalyzeDKIM(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New() failed: %v", err)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 	ctx := context.Background()
 
 	t.Run("strong 2048-bit rsa", func(t *testing.T) {

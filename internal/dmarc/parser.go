@@ -85,7 +85,7 @@ func ParseAggregateReport(data []byte) (*AggregateReport, error) {
 		if err != nil {
 			return nil, fmt.Errorf("open gzip dmarc report: %w", err)
 		}
-		defer gz.Close()
+		defer func() { _ = gz.Close() }()
 		reader = gz
 	}
 

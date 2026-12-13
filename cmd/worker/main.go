@@ -57,7 +57,7 @@ func main() {
 	if cfg.Redis.Enabled {
 		rc := redis.NewCache(cfg.Redis.Addr, cfg.Redis.Password, cfg.Redis.DB, "mailsentinel:")
 		if rc.Ping(ctx) == nil {
-			defer rc.Close()
+			defer func() { _ = rc.Close() }()
 			scannerOpts = append(scannerOpts, ms.WithCache(rc))
 		} else {
 			_ = rc.Close()
@@ -72,7 +72,7 @@ func main() {
 		logger.Error("scanner init failed", "err", err)
 		os.Exit(1)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 
 	dispatcher := notifications.NewDispatcher(store, logger, time.Hour)
 	engine := monitoring.NewEngine(scanner, store, dispatcher, logger, 4)

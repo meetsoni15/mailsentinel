@@ -56,9 +56,10 @@ func (s *Scanner) analyzeBIMI(ctx context.Context, domain string) (*BIMIResult, 
 		if eqIdx := strings.Index(part, "="); eqIdx >= 0 {
 			k := strings.TrimSpace(strings.ToLower(part[:eqIdx]))
 			v := strings.TrimSpace(part[eqIdx+1:])
-			if k == "l" {
+			switch k {
+			case "l":
 				result.Location = v
-			} else if k == "a" {
+			case "a":
 				result.Authority = v
 			}
 		}

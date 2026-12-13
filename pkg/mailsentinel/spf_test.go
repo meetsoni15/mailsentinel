@@ -56,7 +56,7 @@ func TestAnalyzeSPF_RecursiveAndEdgeCases(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New() failed: %v", err)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 	ctx := context.Background()
 
 	t.Run("recursive include chain", func(t *testing.T) {

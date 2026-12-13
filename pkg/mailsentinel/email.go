@@ -340,9 +340,7 @@ func validateDomain(domain string) error {
 
 	if strings.HasPrefix(domain, "[") && strings.HasSuffix(domain, "]") {
 		ip := domain[1 : len(domain)-1]
-		if strings.HasPrefix(ip, "IPv6:") {
-			ip = ip[5:]
-		}
+		ip = strings.TrimPrefix(ip, "IPv6:")
 		if net.ParseIP(ip) == nil {
 			return fmt.Errorf("invalid IP literal")
 		}
@@ -374,7 +372,7 @@ func validateDomain(domain string) error {
 			return fmt.Errorf("domain label cannot start or end with a hyphen")
 		}
 		for _, r := range label {
-			if !((r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_') {
+			if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && r != '-' && r != '_' {
 				return fmt.Errorf("invalid domain label character: %c", r)
 			}
 		}

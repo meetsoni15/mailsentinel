@@ -19,7 +19,7 @@ func TestAnalyzeDMARC(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New() failed: %v", err)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 	ctx := context.Background()
 
 	t.Run("strict reject policy", func(t *testing.T) {

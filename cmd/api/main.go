@@ -111,7 +111,7 @@ func main() {
 			logger.Warn("redis ping failed; falling back to in-memory cache/limiter", "err", err)
 			_ = redisCache.Close()
 		} else {
-			defer redisCache.Close()
+			defer func() { _ = redisCache.Close() }()
 			scannerOpts = append(scannerOpts, ms.WithCache(redisCache))
 			serverOpts = append(serverOpts, api.WithRateLimiter(redisCache))
 			logger.Info("redis cache enabled", "addr", cfg.Redis.Addr)
@@ -135,7 +135,7 @@ func main() {
 		logger.Error("failed to initialize scanner", "err", err)
 		os.Exit(1)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 
 	jwtMgr, err := auth.NewJWTManager(cfg.Auth.JWTSecret, cfg.Auth.JWTIssuer, cfg.Auth.AccessTokenTTL, cfg.Auth.RefreshTokenTTL)
 	if err != nil {

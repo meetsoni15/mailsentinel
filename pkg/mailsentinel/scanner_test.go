@@ -82,7 +82,7 @@ func TestScanner_CheckIPAndMX(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New() failed: %v", err)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 	ctx := context.Background()
 
 	t.Run("valid fcrdns", func(t *testing.T) {

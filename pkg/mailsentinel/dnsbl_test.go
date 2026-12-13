@@ -90,7 +90,7 @@ func TestCheckIP_DNSBLClassificationAndRDAP(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New() failed: %v", err)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 	ctx := context.Background()
 
 	t.Run("single listing with policy error ignored", func(t *testing.T) {
@@ -103,7 +103,7 @@ func TestCheckIP_DNSBLClassificationAndRDAP(t *testing.T) {
 				{Name: "SpamCop", Zone: "bl.spamcop.net"},
 			}),
 		)
-		defer sNoProv.Close()
+		defer func() { _ = sNoProv.Close() }()
 
 		out, err := sNoProv.CheckIP(ctx, "192.0.2.50")
 		if err != nil {
@@ -152,7 +152,7 @@ func TestCheckDomain_NewlyRegisteredRDAP(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New() failed: %v", err)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 
 	out, err := scanner.CheckDomain(context.Background(), "fresh.example.com")
 	if err != nil {
