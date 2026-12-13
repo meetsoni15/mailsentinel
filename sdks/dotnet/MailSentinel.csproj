@@ -11,6 +11,7 @@
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/meetsoni15/mailsentinel</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <DefaultItemExcludes>$(DefaultItemExcludes);MailSentinel.Tests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup Condition="Exists('runtimes')">
