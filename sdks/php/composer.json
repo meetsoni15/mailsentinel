@@ -1,0 +1,16 @@
+{
+  "name": "meetsoni15/mailsentinel",
+  "description": "Standalone in-process email reputation, DNS posture, and authentication intelligence SDK powered by libmailsentinel",
+  "type": "library",
+  "license": "Apache-2.0",
+  "require": {
+    "php": ">=8.1",
+    "ext-ffi": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "MailSentinel\\": "src/"
+    }
+  }
+}

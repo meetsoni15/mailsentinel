@@ -1,0 +1,10 @@
+[package]
+name = "mailsentinel"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Standalone in-process email reputation, DNS posture, and authentication intelligence SDK powered by libmailsentinel"
+repository = "https://github.com/meetsoni15/mailsentinel"
+readme = "README.md"
+
+[dependencies]

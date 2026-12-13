@@ -102,3 +102,71 @@ jobs:
 
       - name: Check Terraform formatting
         run: terraform fmt -check -recursive deployments/
+
+  sdk-verification:
+    name: C-Shared & Multi-Language SDK Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build libmailsentinel.so and test C-Shared Go bridge
+        run: |
+          mkdir -p bin
+          CGO_ENABLED=1 go test -race -count=1 ./cmd/cshared/...
+          CGO_ENABLED=1 go build -buildmode=c-shared -o bin/libmailsentinel.so ./cmd/cshared
+
+      - name: Test C SDK
+        run: |
+          cc sdks/c/example.c -Isdks/c -Lbin -lmailsentinel -Wl,-rpath,$PWD/bin -o bin/c-example
+          ./bin/c-example
+
+      - name: Test Python SDK
+        run: PYTHONPATH=sdks/python python3 -m unittest discover -s sdks/python/tests -v
+
+      - name: Test Node.js SDK
+        run: node --test sdks/node/test/scanner.test.mjs
+
+      - name: Test Ruby SDK
+        run: ruby sdks/ruby/test/scanner_test.rb
+
+      - name: Test Rust SDK
+        run: LD_LIBRARY_PATH=$PWD/bin cargo test --manifest-path sdks/rust/Cargo.toml
+
+      - name: Test Java SDK
+        run: MAILSENTINEL_LIB_PATH=$PWD/bin/libmailsentinel.so mvn -B -f sdks/java/pom.xml test
+
+      - name: Test .NET SDK
+        run: MAILSENTINEL_LIB_PATH=$PWD/bin/libmailsentinel.so dotnet test sdks/dotnet/MailSentinel.Tests/MailSentinel.Tests.csproj

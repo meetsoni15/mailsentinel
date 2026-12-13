@@ -34,6 +34,10 @@ MailSentinel consists of a standalone Go library (`pkg/mailsentinel`), optional 
   - Dark-themed Go `html/template` + HTMX + Tailwind CSS + Chart.js dashboard served directly by `cmd/api`
   - Pages: `/dashboard`, `/email`, `/domain`, `/ip`, `/monitoring` (scheduled checks, DNS drift timeline, alert acknowledgment), `/dmarc` (RFC 7489 XML/gzip report analyzer & history), `/threats` (lookalike domain generator & provider status), and `/settings` (API keys, alert channels & retention settings)
 
+- **Multi-Language Plug-and-Play SDKs (`cmd/cshared`, `sdks/`)**
+  - Standalone C-shared FFI library (`libmailsentinel.so` / `.dylib` / `.dll` + `mailsentinel.h`) exposing in-process checks to any language without running PostgreSQL or the API server
+  - SDKs for **C/C++**, **Python** (`ctypes`), **Node.js/TypeScript** (`@meetsoni15/mailsentinel`), **Rust**, **Java** (Maven), **Ruby** (`Fiddle`), **C#/.NET**, and **PHP** (`ext-ffi`), with automated GitHub Packages & Release publishing (`.github/workflows/sdk-release.yml`)
+
 - **Background Worker & Alerting (`cmd/worker`, `internal/monitoring/`, `internal/notifications/`)**
   - Continuous domain monitoring scheduler with canonical SHA-256 DNS/auth snapshot diffing (`spf_changed`, `dmarc_changed`, `mx_changed`, `ns_changed`, `score_dropped`)
   - Alert dispatcher with SSRF-safe HMAC-SHA256 webhooks, Slack webhooks, optional SMTP email notifications, and 1-hour deduplication
@@ -78,7 +82,7 @@ go build -o bin/mailsentinel-worker ./cmd/worker
 ## Documentation
 
 - [Architecture](docs/architecture.md)
-- [Library Guide](docs/library-guide.md)
+- [Library Guide](docs/library-guide.md) & [Multi-Language SDKs](sdks/README.md)
 - [CLI Reference](docs/cli-reference.md)
 - [REST API Reference](docs/api-reference.md) & [OpenAPI 3.1 Spec](docs/openapi.yaml)
 - [Configuration Reference](docs/configuration.md)

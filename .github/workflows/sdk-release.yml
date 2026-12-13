@@ -1,0 +1,197 @@
+name: Publish Multi-Language SDKs
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version without leading v (e.g. 0.1.0)"
+        required: false
+        default: "0.1.0"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-native:
+    name: Build libmailsentinel (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux-amd64
+            py_plat: linux-x86_64
+            node_plat: linux-x64
+            dotnet_rid: linux-x64
+            lib_file: libmailsentinel.so
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64
+            py_plat: linux-aarch64
+            node_plat: linux-arm64
+            dotnet_rid: linux-arm64
+            lib_file: libmailsentinel.so
+          - os: macos-latest
+            platform: darwin-arm64
+            py_plat: darwin-arm64
+            node_plat: darwin-arm64
+            dotnet_rid: osx-arm64
+            lib_file: libmailsentinel.dylib
+          - os: windows-latest
+            platform: windows-amd64
+            py_plat: win32-amd64
+            node_plat: win32-x64
+            dotnet_rid: win-x64
+            lib_file: mailsentinel.dll
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build native C-shared library
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          if [ -n "${{ inputs.version }}" ]; then VER="${{ inputs.version }}"; fi
+          mkdir -p out/${{ matrix.platform }}
+          EXTRA_LDFLAGS=""
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            EXTRA_LDFLAGS="-extldflags=-Wl,-install_name,@rpath/libmailsentinel.dylib"
+          fi
+          CGO_ENABLED=1 go build -trimpath -buildmode=c-shared \
+            -ldflags "-s -w -X main.Version=${VER} ${EXTRA_LDFLAGS}" \
+            -o "out/${{ matrix.platform }}/${{ matrix.lib_file }}" ./cmd/cshared
+          cp sdks/c/mailsentinel.h sdks/c/mailsentinel.hpp "out/${{ matrix.platform }}/"
+          tar -czf "out/libmailsentinel_${VER}_${{ matrix.platform }}.tar.gz" -C "out/${{ matrix.platform }}" .
+
+      - name: Upload native artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.platform }}
+          path: out/
+
+  publish-packages:
+    name: Package & Publish to GitHub Packages / Releases
+    needs: build-native
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all native builds
+        uses: actions/download-artifact@v4
+        with:
+          path: native-artifacts
+
+      - name: Stage native binaries into SDK folders
+        run: |
+          mkdir -p dist-sdks
+          cp native-artifacts/native-*/*.tar.gz dist-sdks/ || true
+
+          # Python native layout
+          mkdir -p sdks/python/mailsentinel/_native/linux-x86_64
+          mkdir -p sdks/python/mailsentinel/_native/linux-aarch64
+          mkdir -p sdks/python/mailsentinel/_native/darwin-arm64
+          mkdir -p sdks/python/mailsentinel/_native/win32-amd64
+          cp native-artifacts/native-linux-amd64/linux-amd64/libmailsentinel.so sdks/python/mailsentinel/_native/linux-x86_64/
+          cp native-artifacts/native-linux-arm64/linux-arm64/libmailsentinel.so sdks/python/mailsentinel/_native/linux-aarch64/
+          cp native-artifacts/native-darwin-arm64/darwin-arm64/libmailsentinel.dylib sdks/python/mailsentinel/_native/darwin-arm64/
+          cp native-artifacts/native-windows-amd64/windows-amd64/mailsentinel.dll sdks/python/mailsentinel/_native/win32-amd64/
+
+          # Node.js native layout
+          mkdir -p sdks/node/native/linux-x64 sdks/node/native/linux-arm64 sdks/node/native/darwin-arm64 sdks/node/native/win32-x64
+          cp native-artifacts/native-linux-amd64/linux-amd64/libmailsentinel.so sdks/node/native/linux-x64/
+          cp native-artifacts/native-linux-arm64/linux-arm64/libmailsentinel.so sdks/node/native/linux-arm64/
+          cp native-artifacts/native-darwin-arm64/darwin-arm64/libmailsentinel.dylib sdks/node/native/darwin-arm64/
+          cp native-artifacts/native-windows-amd64/windows-amd64/mailsentinel.dll sdks/node/native/win32-x64/
+
+          # .NET NuGet RID layout
+          mkdir -p sdks/dotnet/runtimes/linux-x64/native sdks/dotnet/runtimes/linux-arm64/native sdks/dotnet/runtimes/osx-arm64/native sdks/dotnet/runtimes/win-x64/native
+          cp native-artifacts/native-linux-amd64/linux-amd64/libmailsentinel.so sdks/dotnet/runtimes/linux-x64/native/
+          cp native-artifacts/native-linux-arm64/linux-arm64/libmailsentinel.so sdks/dotnet/runtimes/linux-arm64/native/
+          cp native-artifacts/native-darwin-arm64/darwin-arm64/libmailsentinel.dylib sdks/dotnet/runtimes/osx-arm64/native/
+          cp native-artifacts/native-windows-amd64/windows-amd64/mailsentinel.dll sdks/dotnet/runtimes/win-x64/native/
+
+      - name: Set up Python & Build Wheel
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build Python distribution
+        run: |
+          python -m pip install --upgrade build
+          python -m build sdks/python
+          cp sdks/python/dist/* dist-sdks/
+
+      - name: Set up Node.js & Publish to GitHub Packages
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@meetsoni15"
+
+      - name: Publish npm package to GitHub Packages
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: sdks/node
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm publish
+
+      - name: Set up Java & Publish Maven package to GitHub Packages
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          server-id: github
+          server-username: ${{ github.actor }}
+          server-password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Maven package to GitHub Packages
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: sdks/java
+        run: mvn -B deploy -DskipTests
+
+      - name: Set up Ruby & Publish Gem to GitHub Packages
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Publish RubyGem to GitHub Packages
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: sdks/ruby
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p ~/.gem
+          printf -- "---\n:github: Bearer %s\n" "${GITHUB_TOKEN}" > ~/.gem/credentials
+          chmod 0600 ~/.gem/credentials
+          gem build mailsentinel.gemspec
+          gem push --key github --host "https://rubygems.pkg.github.com/${{ github.repository_owner }}" mailsentinel-*.gem
+
+      - name: Set up .NET & Publish NuGet to GitHub Packages
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Pack & Push NuGet package to GitHub Packages
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: sdks/dotnet
+        run: |
+          dotnet pack MailSentinel.csproj -c Release -o nupkgs
+          dotnet nuget push nupkgs/*.nupkg --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" --api-key "${{ secrets.GITHUB_TOKEN }}" --skip-duplicate
+
+      - name: Attach C/C++ native libs & Python wheels to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-sdks/*
+          generate_release_notes: true

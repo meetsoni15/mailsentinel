@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>MailSentinel</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>MailSentinel Contributors</Authors>
+    <Description>Standalone in-process email reputation, DNS posture, and authentication intelligence SDK powered by libmailsentinel</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/meetsoni15/mailsentinel</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('runtimes')">
+    <None Include="runtimes\**" Pack="true" PackagePath="runtimes" />
+  </ItemGroup>
+
+</Project>

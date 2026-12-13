@@ -1,4 +1,4 @@
-.PHONY: all build build-cli build-api build-worker test test-race test-cover lint fmt vet clean fuzz deps tidy vuln help
+.PHONY: all build build-cli build-api build-worker build-cshared test test-race test-cover test-sdks lint fmt vet clean fuzz deps tidy vuln help
 
 # Variables
 BINARY_DIR  := bin
@@ -36,6 +36,22 @@ build-worker:
 	@echo "==> Building worker..."
 	@mkdir -p $(BINARY_DIR)
 	$(GOBUILD) $(LDFLAGS) -o $(WORKER_BIN) ./cmd/worker
+
+build-cshared:
+	@echo "==> Building C-Shared library..."
+	@mkdir -p $(BINARY_DIR)
+	@if [ "$$(uname -s)" = "Darwin" ]; then \
+		CGO_ENABLED=1 $(GOBUILD) -buildmode=c-shared -ldflags "-s -w -X main.Version=$(VERSION) -extldflags=-Wl,-install_name,@rpath/libmailsentinel.dylib" -o $(BINARY_DIR)/libmailsentinel.dylib ./cmd/cshared; \
+	else \
+		CGO_ENABLED=1 $(GOBUILD) -buildmode=c-shared -ldflags "-s -w -X main.Version=$(VERSION)" -o $(BINARY_DIR)/libmailsentinel.so ./cmd/cshared; \
+	fi
+
+test-sdks: build-cshared
+	@echo "==> Running SDK verification tests..."
+	PYTHONPATH=sdks/python python3 -m unittest discover -s sdks/python/tests -v
+	node --test sdks/node/test/scanner.test.mjs
+	ruby sdks/ruby/test/scanner_test.rb
+	DYLD_LIBRARY_PATH=$(CURDIR)/$(BINARY_DIR) LD_LIBRARY_PATH=$(CURDIR)/$(BINARY_DIR) cargo test --manifest-path sdks/rust/Cargo.toml
 
 # Test targets
 test:

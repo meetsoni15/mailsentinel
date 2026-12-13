@@ -59,5 +59,24 @@ logs/
 /claude.md
 /global.md
 
+# SDK build artifacts & caches
+sdks/rust/target/
+sdks/rust/Cargo.lock
+sdks/java/target/
+sdks/dotnet/bin/
+sdks/dotnet/obj/
+sdks/dotnet/*/bin/
+sdks/dotnet/*/obj/
+sdks/dotnet/runtimes/
+sdks/python/dist/
+sdks/python/build/
+sdks/python/*.egg-info/
+sdks/python/mailsentinel/_native/
+sdks/node/node_modules/
+sdks/node/native/
+sdks/ruby/*.gem
+__pycache__/
+*.pyc
+
 # Generated
 docs/openapi-generated/

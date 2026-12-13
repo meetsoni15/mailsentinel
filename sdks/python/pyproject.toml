@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mailsentinel"
+version = "0.1.0"
+description = "Standalone in-process email reputation, DNS posture, and authentication intelligence SDK powered by libmailsentinel"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.9"
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/meetsoni15/mailsentinel"
+Repository = "https://github.com/meetsoni15/mailsentinel"
+
+[tool.setuptools.packages.find]
+include = ["mailsentinel*"]
+
+[tool.setuptools.package-data]
+mailsentinel = ["_native/*", "_native/**/*"]

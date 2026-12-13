@@ -1,0 +1,46 @@
+{
+  "name": "@meetsoni15/mailsentinel",
+  "version": "0.1.0",
+  "description": "Standalone in-process email reputation, DNS posture, and authentication intelligence SDK powered by libmailsentinel",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs"
+    }
+  },
+  "files": [
+    "src/",
+    "native/",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/scanner.test.mjs"
+  },
+  "keywords": [
+    "email",
+    "spf",
+    "dkim",
+    "dmarc",
+    "reputation",
+    "security",
+    "dns"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/meetsoni15/mailsentinel.git",
+    "directory": "sdks/node"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "koffi": "^2.9.0"
+  }
+}
