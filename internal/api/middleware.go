@@ -195,6 +195,7 @@ type RateLimiterBackend interface {
 type memoryRateLimiter struct {
 	mu      sync.Mutex
 	buckets map[string]rlBucket
+	nowFn   func() time.Time
 }
 
 type rlBucket struct {
@@ -203,14 +204,21 @@ type rlBucket struct {
 }
 
 func newMemoryRateLimiter() *memoryRateLimiter {
-	return &memoryRateLimiter{buckets: make(map[string]rlBucket)}
+	return &memoryRateLimiter{
+		buckets: make(map[string]rlBucket),
+		nowFn:   func() time.Time { return time.Now().UTC() },
+	}
 }
 
 func (m *memoryRateLimiter) AllowFixedWindow(_ context.Context, subject string, limit int, window time.Duration) (bool, int, error) {
 	if limit <= 0 {
 		return true, 0, nil
 	}
-	winID := time.Now().UTC().Unix() / int64(window.Seconds())
+	now := time.Now().UTC()
+	if m.nowFn != nil {
+		now = m.nowFn()
+	}
+	winID := now.Unix() / int64(window.Seconds())
 	m.mu.Lock()
 	defer m.mu.Unlock()
 

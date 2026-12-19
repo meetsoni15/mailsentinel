@@ -32,8 +32,8 @@ jobs:
             lib_file: mailsentinel.dll
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
@@ -51,7 +51,7 @@ jobs:
             -o "out/${{ matrix.platform }}/${{ matrix.lib_file }}" ./cmd/cshared
           cp sdks/c/mailsentinel.h sdks/c/mailsentinel.hpp "out/${{ matrix.platform }}/"
           tar -czf "out/libmailsentinel_v${VER}_${{ matrix.platform }}.tar.gz" -C "out/${{ matrix.platform }}" .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dryrun-native-${{ matrix.platform }}
           path: out/

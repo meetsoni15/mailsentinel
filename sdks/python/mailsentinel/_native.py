@@ -30,6 +30,11 @@ def _lib_filename() -> str:
 
 def find_library(explicit_path: Optional[str] = None) -> str:
     """Locate libmailsentinel shared library across explicit, package, and repo paths."""
+    if sys.platform in ("emscripten", "wasi"):
+        raise MailSentinelError(
+            "UNSUPPORTED_PLATFORM",
+            "libmailsentinel native C-shared library requires a host OS (Linux, macOS, or Windows) and cannot run inside a browser WebAssembly/Pyodide runtime.",
+        )
     if explicit_path:
         return explicit_path
     env_path = os.environ.get("MAILSENTINEL_LIB_PATH")
@@ -39,6 +44,13 @@ def find_library(explicit_path: Optional[str] = None) -> str:
     fname = _lib_filename()
     pkg_dir = Path(__file__).resolve().parent
     arch = platform.machine().lower()
+    if sys.platform.startswith("linux"):
+        if arch == "amd64":
+            arch = "x86_64"
+        elif arch == "arm64":
+            arch = "aarch64"
+    elif sys.platform == "win32" and arch == "x86_64":
+        arch = "amd64"
     plat = f"{sys.platform}-{arch}"
 
     candidates = [

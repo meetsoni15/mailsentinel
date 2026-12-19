@@ -317,6 +317,11 @@ func TestAPI_EndToEndFlow(t *testing.T) {
 
 func TestAPI_RateLimiting(t *testing.T) {
 	srv, _ := newTestServer(t, 2)
+	fixed := time.Date(2026, 12, 19, 12, 0, 30, 0, time.UTC)
+	srv.rateLimiter = &memoryRateLimiter{
+		buckets: make(map[string]rlBucket),
+		nowFn:   func() time.Time { return fixed },
+	}
 	h := srv.Router()
 
 	rec := doReq(t, h, http.MethodPost, "/api/v1/auth/register", map[string]string{
