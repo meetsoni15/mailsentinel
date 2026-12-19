@@ -18,7 +18,7 @@ MailSentinel exposes its standalone Go engine (`pkg/mailsentinel`) in-process ac
 
 ## Releasing Packages to GitHub
 
-Pushing a semantic version tag (`git tag v0.1.0 && git push origin v0.1.0`) triggers [.github/workflows/sdk-release.yml](../.github/workflows/sdk-release.yml), which compiles `libmailsentinel` natively on Linux (`amd64`/`arm64`), macOS (`arm64`), and Windows (`amd64`), bundles the binaries into each language package, publishes npm/Maven/RubyGems/NuGet to **GitHub Packages**, and attaches C/C++ tarballs + Python wheels to the **GitHub Release**.
+Pushing a semantic version tag (`git tag v0.1.0 && git push origin v0.1.0`) triggers [.github/workflows/release.yml](../.github/workflows/release.yml), which compiles `libmailsentinel` natively on Linux (`amd64`/`arm64`), macOS (`arm64`), and Windows (`amd64`), bundles the binaries into each language package, publishes npm/Maven/RubyGems/NuGet to **GitHub Packages** (plus optional public registries when tokens are set), and attaches C/C++ tarballs + Python wheels + server/CLI archives to a single **GitHub Release**.
 
 ## Building & Testing Locally
 

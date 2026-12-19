@@ -12,7 +12,7 @@
 
 [![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
 [![CI](https://img.shields.io/github/actions/workflow/status/meetsoni15/mailsentinel/ci.yml?branch=dev&label=CI&style=flat-square&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
-[![SDK Release](https://img.shields.io/github/actions/workflow/status/meetsoni15/mailsentinel/sdk-release.yml?branch=dev&label=SDK%20Builds&style=flat-square&logo=github&logoColor=white)](.github/workflows/sdk-release.yml)
+[![Release](https://img.shields.io/github/actions/workflow/status/meetsoni15/mailsentinel/release.yml?label=Release&style=flat-square&logo=github&logoColor=white)](.github/workflows/release.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
 [**Quick Start**](#quick-start) · [**Multi-Language SDKs**](#multi-language-plug-and-play-sdks) · [**Architecture**](#architecture) · [**Capabilities**](#core-capabilities) · [**Deploy & Cloudflare**](#deployment--cloudflare) · [**Docs**](#documentation)
@@ -65,7 +65,7 @@ flowchart LR
 
 ## Multi-Language Plug-and-Play SDKs
 
-Use MailSentinel inside any application without running PostgreSQL, Redis, or an HTTP server. Precompiled `libmailsentinel` binaries (`linux/amd64`, `linux/arm64`, `darwin/arm64`, `windows/amd64`) are built and published automatically on tagged releases (`v*.*.*`) via [`.github/workflows/sdk-release.yml`](.github/workflows/sdk-release.yml).
+Use MailSentinel inside any application without running PostgreSQL, Redis, or an HTTP server. Precompiled `libmailsentinel` binaries (`linux/amd64`, `linux/arm64`, `darwin/arm64`, `windows/amd64`) are built and published automatically on tagged releases (`v*.*.*`) via [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
 <details open>
 <summary><strong>Go</strong> — Native standalone library (<code>go get github.com/meetsoni15/mailsentinel/pkg/mailsentinel</code>)</summary>
@@ -263,6 +263,7 @@ go build -o bin/mailsentinel-worker ./cmd/worker
 
 - [**Architecture**](docs/architecture.md)
 - [**Go Library Guide**](docs/library-guide.md) & [**Multi-Language SDKs**](sdks/README.md)
+- [**Release & Package Publishing**](docs/releasing.md)
 - [**CLI Reference**](docs/cli-reference.md)
 - [**REST API Reference**](docs/api-reference.md) & [**OpenAPI 3.1 Spec**](docs/openapi.yaml)
 - [**Configuration Reference**](docs/configuration.md)

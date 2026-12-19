@@ -31,7 +31,18 @@ module MailSentinel
       return ENV["MAILSENTINEL_LIB_PATH"] if ENV["MAILSENTINEL_LIB_PATH"] && !ENV["MAILSENTINEL_LIB_PATH"].empty?
 
       fname = lib_filename
+      arch = RbConfig::CONFIG["host_cpu"].downcase
+      os_tag = case RbConfig::CONFIG["host_os"]
+               when /darwin/i then "darwin"
+               when /mswin|mingw|cygwin/i then "windows"
+               else "linux"
+               end
+      arch_tag = case arch
+                 when /arm64|aarch64/ then "arm64"
+                 else "amd64"
+                 end
       candidates = [
+        File.expand_path("../native/#{os_tag}-#{arch_tag}/#{fname}", __dir__),
         File.expand_path("../native/#{fname}", __dir__),
         File.expand_path("../../../bin/#{fname}", __dir__),
         File.join(Dir.pwd, "bin", fname),

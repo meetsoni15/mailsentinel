@@ -7,7 +7,7 @@ Gem::Specification.new do |spec|
   spec.license       = "Apache-2.0"
   spec.required_ruby_version = ">= 3.0"
 
-  spec.files         = Dir.glob("{lib,test}/**/*") + ["README.md"]
+  spec.files         = Dir.glob("{lib,native,test}/**/*") + ["README.md"]
   spec.require_paths = ["lib"]
 
   spec.metadata["github_repo"] = "ssh://github.com/meetsoni15/mailsentinel"

@@ -19,4 +19,4 @@ Repository = "https://github.com/meetsoni15/mailsentinel"
 include = ["mailsentinel*"]
 
 [tool.setuptools.package-data]
-mailsentinel = ["_native/*", "_native/**/*"]
+mailsentinel = ["_native/*", "_native/*/*", "_native/**/*"]

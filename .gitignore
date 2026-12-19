@@ -74,6 +74,7 @@ sdks/python/*.egg-info/
 sdks/python/mailsentinel/_native/
 sdks/node/node_modules/
 sdks/node/native/
+sdks/ruby/native/
 sdks/ruby/*.gem
 __pycache__/
 *.pyc
