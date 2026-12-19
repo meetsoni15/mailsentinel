@@ -221,8 +221,10 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             npm publish
             if [[ -n "${PUBLIC_NPM_TOKEN}" ]]; then
-              npm config set //registry.npmjs.org/:_authToken "${PUBLIC_NPM_TOKEN}"
-              npm publish --registry https://registry.npmjs.org --access public
+              node -e 'const fs=require("fs"); const p=JSON.parse(fs.readFileSync("package.json","utf8")); delete p.publishConfig; fs.writeFileSync("package.json", JSON.stringify(p, null, 2)+"\n");'
+              printf "//registry.npmjs.org/:_authToken=%s\n" "${PUBLIC_NPM_TOKEN}" > /tmp/npmjs.npmrc
+              chmod 600 /tmp/npmjs.npmrc
+              npm publish --userconfig /tmp/npmjs.npmrc --registry https://registry.npmjs.org --access public
             fi
           fi
 
