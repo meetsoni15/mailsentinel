@@ -10,10 +10,20 @@ readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.9"
 dependencies = []
+keywords = ["mailsentinel", "mail sentinel", "email reputation", "email security", "spf", "dkim", "dmarc", "rdap", "dnsbl", "disposable email"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "License :: OSI Approved :: Apache Software License",
+  "Topic :: Security",
+  "Topic :: Communications :: Email",
+]
 
 [project.urls]
-Homepage = "https://github.com/meetsoni15/mailsentinel"
+Homepage = "https://meetsoni15.github.io/mailsentinel/"
 Repository = "https://github.com/meetsoni15/mailsentinel"
+Documentation = "https://github.com/meetsoni15/mailsentinel#documentation"
 
 [tool.setuptools.packages.find]
 include = ["mailsentinel*"]

@@ -11,17 +11,18 @@
 ### Email Reputation, DNS Posture & Sender Authentication Intelligence Platform
 
 [![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
-[![CI](https://img.shields.io/github/actions/workflow/status/meetsoni15/mailsentinel/ci.yml?branch=dev&label=CI&style=flat-square&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/meetsoni15/mailsentinel/ci.yml?branch=main&label=CI&style=flat-square&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![Release](https://img.shields.io/github/actions/workflow/status/meetsoni15/mailsentinel/release.yml?label=Release&style=flat-square&logo=github&logoColor=white)](.github/workflows/release.yml)
+[![PyPI](https://img.shields.io/pypi/v/mailsentinel?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/mailsentinel/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
-[**Quick Start**](#quick-start) · [**Multi-Language SDKs**](#multi-language-plug-and-play-sdks) · [**Architecture**](#architecture) · [**Capabilities**](#core-capabilities) · [**Deploy & Cloudflare**](#deployment--cloudflare) · [**Docs**](#documentation)
+[**Website**](https://meetsoni15.github.io/mailsentinel/) · [**Quick Start**](#quick-start) · [**Multi-Language SDKs**](#multi-language-plug-and-play-sdks) · [**Architecture**](#architecture) · [**Capabilities**](#core-capabilities) · [**Deploy & Cloudflare**](#deployment--cloudflare) · [**Docs**](#documentation)
 
 </div>
 
 ---
 
-**MailSentinel** evaluates email addresses, sending domains, DNS authentication records, and IP infrastructure with **evidence, confidence scores, explicit limitations, and timestamps** on every finding.
+**MailSentinel** *(Mail Sentinel)* evaluates email addresses, sending domains, DNS authentication records (`SPF`, `DKIM`, `DMARC`, `BIMI`, `MTA-STS`, `TLS-RPT`), and IP infrastructure with **evidence, confidence scores, explicit limitations, and timestamps** on every finding.
 
 Run it **in-process with zero database** via the standalone Go library or native C-shared FFI SDKs (`C/C++`, `Python`, `Node.js/TS`, `Rust`, `Java`, `Ruby`, `C#/.NET`, `PHP`), via the **CLI**, or as a full multi-tenant **REST API + HTMX Security Dashboard + Background Drift Worker**.
 

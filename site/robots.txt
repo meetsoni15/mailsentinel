@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://meetsoni15.github.io/mailsentinel/sitemap.xml

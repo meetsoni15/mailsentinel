@@ -20,14 +20,18 @@
     "test": "node --test test/scanner.test.mjs"
   },
   "keywords": [
+    "mailsentinel",
+    "mail sentinel",
     "email",
+    "email-security",
+    "email-reputation",
     "spf",
     "dkim",
     "dmarc",
-    "reputation",
-    "security",
-    "dns"
+    "dns",
+    "rdap"
   ],
+  "homepage": "https://meetsoni15.github.io/mailsentinel/",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
