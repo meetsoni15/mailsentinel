@@ -1,0 +1,665 @@
+{
+  "total_emails": 10000,
+  "duration_ms": 139,
+  "throughput_emails_per_sec": 71639.78085391037,
+  "workers": 8,
+  "valid_count": 8500,
+  "syntax_valid_count": 9500,
+  "syntax_invalid_count": 500,
+  "disposable_count": 1250,
+  "role_based_count": 1000,
+  "free_provider_count": 1000,
+  "plus_addressed_count": 500,
+  "idn_count": 1000,
+  "suspicious_count": 501,
+  "homoglyph_count": 500,
+  "typo_similar_count": 750,
+  "average_score": 82.7495,
+  "score_buckets": {
+    "0_49": 1000,
+    "50_79": 1750,
+    "80_100": 7250
+  },
+  "samples": [
+    {
+      "category": "corporate_valid",
+      "result": {
+        "email": "alice.smith.t11@acme.example.com",
+        "valid": true,
+        "syntax_valid": true,
+        "local_part": "alice.smith.t11",
+        "domain": "acme.example.com",
+        "normalized_email": "alice.smith.t11@acme.example.com",
+        "domain_exists": true,
+        "has_mx": true,
+        "mx_records": [
+          {
+            "host": "mx.acme.example.com",
+            "priority": 10
+          }
+        ],
+        "has_a_fallback": false,
+        "is_disposable": false,
+        "is_role_based": false,
+        "is_free_provider": false,
+        "has_plus_address": false,
+        "is_idn": false,
+        "suspicious": false,
+        "findings": null,
+        "score": {
+          "value": 100,
+          "category": "email_quality",
+          "confidence": 0.9,
+          "components": [
+            {
+              "name": "syntax_conformance",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Syntax conforms to email standards."
+            },
+            {
+              "name": "domain_reachability",
+              "score": 100,
+              "weight": 0.3,
+              "impact": 0,
+              "description": "Domain is active in DNS."
+            },
+            {
+              "name": "mail_exchanger",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Designated MX records found."
+            }
+          ],
+          "explanation": "Email quality score: 100/100 (confidence: 90%).",
+          "timestamp": "2026-12-20T06:17:01.853959Z"
+        },
+        "metadata": {
+          "checked_at": "2026-12-20T06:17:01.853851Z",
+          "duration_ms": 0,
+          "cached": false,
+          "limitations": [
+            "Syntax and DNS checks verify structural and routing validity only. They do not confirm that the mailbox exists or will accept inbound messages."
+          ]
+        }
+      }
+    },
+    {
+      "category": "disposable",
+      "result": {
+        "email": "temp-1a@guerrillamail.com",
+        "valid": true,
+        "syntax_valid": true,
+        "local_part": "temp-1a",
+        "domain": "guerrillamail.com",
+        "normalized_email": "temp-1a@guerrillamail.com",
+        "domain_exists": true,
+        "has_mx": false,
+        "has_a_fallback": true,
+        "is_disposable": true,
+        "is_role_based": false,
+        "is_free_provider": false,
+        "has_plus_address": false,
+        "is_idn": false,
+        "suspicious": false,
+        "findings": [
+          {
+            "id": "email_disposable_domain",
+            "category": "email",
+            "severity": "high",
+            "title": "Disposable email provider identified",
+            "description": "Domain matches known disposable or temporary email services.",
+            "evidence": [
+              {
+                "source": "disposable_dataset",
+                "key": "domain",
+                "value": "guerrillamail.com",
+                "timestamp": "2026-12-20T06:17:01.854009Z"
+              }
+            ],
+            "confidence": 0.95,
+            "limitations": [
+              "Based on curated domain lists; freshly created disposable domains might not match immediately."
+            ],
+            "timestamp": "2026-12-20T06:17:01.854009Z"
+          }
+        ],
+        "score": {
+          "value": 50,
+          "category": "email_quality",
+          "confidence": 0.8,
+          "components": [
+            {
+              "name": "syntax_conformance",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Syntax conforms to email standards."
+            },
+            {
+              "name": "domain_reachability",
+              "score": 100,
+              "weight": 0.3,
+              "impact": 0,
+              "description": "Domain is active in DNS."
+            },
+            {
+              "name": "mail_exchanger",
+              "score": 60,
+              "weight": 0.2,
+              "impact": 10,
+              "description": "Relies on legacy A/AAAA fallback."
+            },
+            {
+              "name": "disposable_provider",
+              "score": 0,
+              "weight": 0.2,
+              "impact": 40,
+              "description": "Identified as temporary/disposable email service."
+            }
+          ],
+          "explanation": "Email quality score: 50/100 (confidence: 80%).",
+          "timestamp": "2026-12-20T06:17:01.854071Z"
+        },
+        "metadata": {
+          "checked_at": "2026-12-20T06:17:01.854009Z",
+          "duration_ms": 0,
+          "cached": false,
+          "limitations": [
+            "Syntax and DNS checks verify structural and routing validity only. They do not confirm that the mailbox exists or will accept inbound messages."
+          ]
+        }
+      }
+    },
+    {
+      "category": "typo_lookalike",
+      "result": {
+        "email": "temp-1b@yopmail.com",
+        "valid": true,
+        "syntax_valid": true,
+        "local_part": "temp-1b",
+        "domain": "yopmail.com",
+        "normalized_email": "temp-1b@yopmail.com",
+        "domain_exists": true,
+        "has_mx": true,
+        "mx_records": [
+          {
+            "host": "mx.yopmail.com",
+            "priority": 10
+          }
+        ],
+        "has_a_fallback": false,
+        "is_disposable": true,
+        "is_role_based": false,
+        "is_free_provider": false,
+        "has_plus_address": false,
+        "is_idn": false,
+        "suspicious": false,
+        "similar_domains": [
+          {
+            "domain": "hotmail.com",
+            "similarity": 0.8181818181818181,
+            "type": "typo"
+          }
+        ],
+        "findings": [
+          {
+            "id": "email_disposable_domain",
+            "category": "email",
+            "severity": "high",
+            "title": "Disposable email provider identified",
+            "description": "Domain matches known disposable or temporary email services.",
+            "evidence": [
+              {
+                "source": "disposable_dataset",
+                "key": "domain",
+                "value": "yopmail.com",
+                "timestamp": "2026-12-20T06:17:01.854029Z"
+              }
+            ],
+            "confidence": 0.95,
+            "limitations": [
+              "Based on curated domain lists; freshly created disposable domains might not match immediately."
+            ],
+            "timestamp": "2026-12-20T06:17:01.854029Z"
+          },
+          {
+            "id": "email_similar_domain",
+            "category": "email",
+            "severity": "medium",
+            "title": "Domain closely resembles a well-known domain",
+            "description": "Domain 'yopmail.com' is typographically similar to 'hotmail.com' (similarity 82%).",
+            "evidence": [
+              {
+                "source": "typo_similarity",
+                "key": "target_domain",
+                "value": "hotmail.com",
+                "timestamp": "2026-12-20T06:17:01.854029Z"
+              }
+            ],
+            "confidence": 0.8,
+            "limitations": [
+              "Similarity check flags potential typos or impersonation; verify user intent."
+            ],
+            "timestamp": "2026-12-20T06:17:01.854029Z"
+          }
+        ],
+        "score": {
+          "value": 50,
+          "category": "email_quality",
+          "confidence": 0.9,
+          "components": [
+            {
+              "name": "syntax_conformance",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Syntax conforms to email standards."
+            },
+            {
+              "name": "domain_reachability",
+              "score": 100,
+              "weight": 0.3,
+              "impact": 0,
+              "description": "Domain is active in DNS."
+            },
+            {
+              "name": "mail_exchanger",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Designated MX records found."
+            },
+            {
+              "name": "disposable_provider",
+              "score": 0,
+              "weight": 0.2,
+              "impact": 40,
+              "description": "Identified as temporary/disposable email service."
+            },
+            {
+              "name": "typo_similarity",
+              "score": 50,
+              "weight": 0.1,
+              "impact": 10,
+              "description": "Domain closely resembles hotmail.com."
+            }
+          ],
+          "explanation": "Email quality score: 50/100 (confidence: 90%).",
+          "timestamp": "2026-12-20T06:17:01.854083Z"
+        },
+        "metadata": {
+          "checked_at": "2026-12-20T06:17:01.854029Z",
+          "duration_ms": 0,
+          "cached": false,
+          "limitations": [
+            "Syntax and DNS checks verify structural and routing validity only. They do not confirm that the mailbox exists or will accept inbound messages."
+          ]
+        }
+      }
+    },
+    {
+      "category": "role_based",
+      "result": {
+        "email": "security@acme.example.com",
+        "valid": true,
+        "syntax_valid": true,
+        "local_part": "security",
+        "domain": "acme.example.com",
+        "normalized_email": "security@acme.example.com",
+        "domain_exists": true,
+        "has_mx": true,
+        "mx_records": [
+          {
+            "host": "mx.acme.example.com",
+            "priority": 10
+          }
+        ],
+        "has_a_fallback": false,
+        "is_disposable": false,
+        "is_role_based": true,
+        "is_free_provider": false,
+        "has_plus_address": false,
+        "is_idn": false,
+        "suspicious": false,
+        "findings": [
+          {
+            "id": "email_role_based",
+            "category": "email",
+            "severity": "low",
+            "title": "Role-based mailbox prefix",
+            "description": "'security' is commonly configured as a generic role or functional mailbox.",
+            "evidence": null,
+            "confidence": 0.95,
+            "timestamp": "2026-12-20T06:17:01.854031Z"
+          }
+        ],
+        "score": {
+          "value": 100,
+          "category": "email_quality",
+          "confidence": 0.9,
+          "components": [
+            {
+              "name": "syntax_conformance",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Syntax conforms to email standards."
+            },
+            {
+              "name": "domain_reachability",
+              "score": 100,
+              "weight": 0.3,
+              "impact": 0,
+              "description": "Domain is active in DNS."
+            },
+            {
+              "name": "mail_exchanger",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Designated MX records found."
+            }
+          ],
+          "explanation": "Email quality score: 100/100 (confidence: 90%).",
+          "timestamp": "2026-12-20T06:17:01.8541Z"
+        },
+        "metadata": {
+          "checked_at": "2026-12-20T06:17:01.854031Z",
+          "duration_ms": 0,
+          "cached": false,
+          "limitations": [
+            "Syntax and DNS checks verify structural and routing validity only. They do not confirm that the mailbox exists or will accept inbound messages."
+          ]
+        }
+      }
+    },
+    {
+      "category": "free_plus",
+      "result": {
+        "email": "dev.1f+ci@yahoo.com",
+        "valid": true,
+        "syntax_valid": true,
+        "local_part": "dev.1f+ci",
+        "domain": "yahoo.com",
+        "normalized_email": "dev.1f+ci@yahoo.com",
+        "domain_exists": true,
+        "has_mx": true,
+        "mx_records": [
+          {
+            "host": "mx.yahoo.com",
+            "priority": 10
+          }
+        ],
+        "has_a_fallback": false,
+        "is_disposable": false,
+        "is_role_based": false,
+        "is_free_provider": true,
+        "has_plus_address": true,
+        "plus_tag": "ci",
+        "is_idn": false,
+        "suspicious": false,
+        "findings": [
+          {
+            "id": "email_plus_addressing",
+            "category": "email",
+            "severity": "info",
+            "title": "Plus-addressing detected",
+            "description": "Email uses plus-addressing with tag 'ci'.",
+            "evidence": null,
+            "confidence": 1,
+            "timestamp": "2026-12-20T06:17:01.854072Z"
+          },
+          {
+            "id": "email_free_provider",
+            "category": "email",
+            "severity": "info",
+            "title": "Consumer webmail provider",
+            "description": "Domain is a public free consumer email service.",
+            "evidence": null,
+            "confidence": 0.95,
+            "timestamp": "2026-12-20T06:17:01.854072Z"
+          }
+        ],
+        "score": {
+          "value": 100,
+          "category": "email_quality",
+          "confidence": 0.9,
+          "components": [
+            {
+              "name": "syntax_conformance",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Syntax conforms to email standards."
+            },
+            {
+              "name": "domain_reachability",
+              "score": 100,
+              "weight": 0.3,
+              "impact": 0,
+              "description": "Domain is active in DNS."
+            },
+            {
+              "name": "mail_exchanger",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Designated MX records found."
+            }
+          ],
+          "explanation": "Email quality score: 100/100 (confidence: 90%).",
+          "timestamp": "2026-12-20T06:17:01.854086Z"
+        },
+        "metadata": {
+          "checked_at": "2026-12-20T06:17:01.854072Z",
+          "duration_ms": 0,
+          "cached": false,
+          "limitations": [
+            "Syntax and DNS checks verify structural and routing validity only. They do not confirm that the mailbox exists or will accept inbound messages."
+          ]
+        }
+      }
+    },
+    {
+      "category": "homoglyph",
+      "result": {
+        "email": "login.22@paypаl.com",
+        "valid": false,
+        "syntax_valid": true,
+        "local_part": "login.22",
+        "domain": "paypаl.com",
+        "normalized_email": "login.22@xn--paypl-7ve.com",
+        "domain_exists": false,
+        "has_mx": false,
+        "has_a_fallback": false,
+        "is_disposable": false,
+        "is_role_based": false,
+        "is_free_provider": false,
+        "has_plus_address": false,
+        "is_idn": true,
+        "ascii_domain": "xn--paypl-7ve.com",
+        "suspicious": true,
+        "homoglyphs": [
+          {
+            "original": "а",
+            "lookalike": "a",
+            "script": "Cyrillic",
+            "description": "Cyrillic character visually mimicking Latin 'a'"
+          }
+        ],
+        "findings": [
+          {
+            "id": "email_domain_no_dns",
+            "category": "dns",
+            "severity": "high",
+            "title": "Domain DNS records not found",
+            "description": "No MX, A, or AAAA records exist for this domain.",
+            "evidence": null,
+            "confidence": 0.9,
+            "timestamp": "2026-12-20T06:17:01.854087Z"
+          },
+          {
+            "id": "email_homoglyph_domain",
+            "category": "email",
+            "severity": "high",
+            "title": "Lookalike homoglyphs detected in domain",
+            "description": "Domain contains characters from non-Latin scripts visually mimicking Latin characters.",
+            "evidence": null,
+            "confidence": 0.85,
+            "timestamp": "2026-12-20T06:17:01.854087Z"
+          }
+        ],
+        "score": {
+          "value": 35,
+          "category": "email_quality",
+          "confidence": 0.6,
+          "components": [
+            {
+              "name": "syntax_conformance",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Syntax conforms to email standards."
+            },
+            {
+              "name": "domain_reachability",
+              "score": 0,
+              "weight": 0.3,
+              "impact": 40,
+              "description": "Domain has no valid DNS records."
+            },
+            {
+              "name": "homoglyph_detection",
+              "score": 0,
+              "weight": 0.1,
+              "impact": 25,
+              "description": "Domain contains lookalike Unicode homoglyphs."
+            }
+          ],
+          "explanation": "Email quality score: 35/100 (confidence: 60%).",
+          "timestamp": "2026-12-20T06:17:01.854162Z"
+        },
+        "metadata": {
+          "checked_at": "2026-12-20T06:17:01.854087Z",
+          "duration_ms": 0,
+          "cached": false,
+          "limitations": [
+            "Syntax and DNS checks verify structural and routing validity only. They do not confirm that the mailbox exists or will accept inbound messages."
+          ]
+        }
+      }
+    },
+    {
+      "category": "idn_unicode",
+      "result": {
+        "email": "kontakt.23@münchen.example",
+        "valid": true,
+        "syntax_valid": true,
+        "local_part": "kontakt.23",
+        "domain": "münchen.example",
+        "normalized_email": "kontakt.23@xn--mnchen-3ya.example",
+        "domain_exists": true,
+        "has_mx": true,
+        "mx_records": [
+          {
+            "host": "mx.xn--mnchen-3ya.example",
+            "priority": 10
+          }
+        ],
+        "has_a_fallback": false,
+        "is_disposable": false,
+        "is_role_based": false,
+        "is_free_provider": false,
+        "has_plus_address": false,
+        "is_idn": true,
+        "ascii_domain": "xn--mnchen-3ya.example",
+        "suspicious": false,
+        "findings": null,
+        "score": {
+          "value": 100,
+          "category": "email_quality",
+          "confidence": 0.9,
+          "components": [
+            {
+              "name": "syntax_conformance",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Syntax conforms to email standards."
+            },
+            {
+              "name": "domain_reachability",
+              "score": 100,
+              "weight": 0.3,
+              "impact": 0,
+              "description": "Domain is active in DNS."
+            },
+            {
+              "name": "mail_exchanger",
+              "score": 100,
+              "weight": 0.2,
+              "impact": 0,
+              "description": "Designated MX records found."
+            }
+          ],
+          "explanation": "Email quality score: 100/100 (confidence: 90%).",
+          "timestamp": "2026-12-20T06:17:01.854622Z"
+        },
+        "metadata": {
+          "checked_at": "2026-12-20T06:17:01.854093Z",
+          "duration_ms": 0,
+          "cached": false,
+          "limitations": [
+            "Syntax and DNS checks verify structural and routing validity only. They do not confirm that the mailbox exists or will accept inbound messages."
+          ]
+        }
+      }
+    },
+    {
+      "category": "invalid_syntax",
+      "result": {
+        "email": "space user@example.com",
+        "valid": false,
+        "syntax_valid": false,
+        "local_part": "",
+        "domain": "",
+        "domain_exists": false,
+        "has_mx": false,
+        "has_a_fallback": false,
+        "is_disposable": false,
+        "is_role_based": false,
+        "is_free_provider": false,
+        "has_plus_address": false,
+        "is_idn": false,
+        "suspicious": false,
+        "findings": [
+          {
+            "id": "email_invalid_syntax",
+            "category": "syntax",
+            "severity": "high",
+            "title": "Invalid email syntax",
+            "description": "Email address failed syntax validation: invalid local part: invalid character in local part:  ",
+            "evidence": null,
+            "confidence": 1,
+            "timestamp": "2026-12-20T06:17:01.854102Z"
+          }
+        ],
+        "score": {
+          "value": 0,
+          "category": "email_quality",
+          "confidence": 1,
+          "explanation": "Email address failed RFC 5321/5322 syntax validation.",
+          "timestamp": "2026-12-20T06:17:01.854102Z"
+        },
+        "metadata": {
+          "checked_at": "2026-12-20T06:17:01.854102Z",
+          "duration_ms": 0,
+          "cached": false
+        }
+      }
+    }
+  ]
+}

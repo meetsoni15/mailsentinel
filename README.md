@@ -10,13 +10,16 @@
 
 ### Email Reputation, DNS Posture & Sender Authentication Intelligence Platform
 
+**Official Site & Live Docs:** [**https://mailsentinel.meetsoni.me**](https://mailsentinel.meetsoni.me)
+
+[![Website](https://img.shields.io/badge/Website-mailsentinel.meetsoni.me-38bdf8?style=flat-square&logo=cloudflare&logoColor=white)](https://mailsentinel.meetsoni.me)
 [![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
 [![CI](https://img.shields.io/github/actions/workflow/status/meetsoni15/mailsentinel/ci.yml?branch=main&label=CI&style=flat-square&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![Release](https://img.shields.io/github/actions/workflow/status/meetsoni15/mailsentinel/release.yml?label=Release&style=flat-square&logo=github&logoColor=white)](.github/workflows/release.yml)
 [![PyPI](https://img.shields.io/pypi/v/mailsentinel?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/mailsentinel/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
-[**Website**](https://meetsoni15.github.io/mailsentinel/) · [**Quick Start**](#quick-start) · [**Multi-Language SDKs**](#multi-language-plug-and-play-sdks) · [**Architecture**](#architecture) · [**Capabilities**](#core-capabilities) · [**Deploy & Cloudflare**](#deployment--cloudflare) · [**Docs**](#documentation)
+[**Live Site**](https://mailsentinel.meetsoni.me) · [**10k Benchmark**](#10000-email-benchmark--sample-dataset) · [**SDK Examples**](#multi-language-plug-and-play-examples) · [**Architecture**](#architecture) · [**Quick Start**](#quick-start) · [**Deploy & Cloudflare**](#deployment--cloudflare) · [**Docs**](#documentation)
 
 </div>
 
@@ -24,11 +27,11 @@
 
 **MailSentinel** *(Mail Sentinel)* evaluates email addresses, sending domains, DNS authentication records (`SPF`, `DKIM`, `DMARC`, `BIMI`, `MTA-STS`, `TLS-RPT`), and IP infrastructure with **evidence, confidence scores, explicit limitations, and timestamps** on every finding.
 
-Run it **in-process with zero database** via the standalone Go library or native C-shared FFI SDKs (`C/C++`, `Python`, `Node.js/TS`, `Rust`, `Java`, `Ruby`, `C#/.NET`, `PHP`), via the **CLI**, or as a full multi-tenant **REST API + HTMX Security Dashboard + Background Drift Worker**.
+Run it **in-process with zero database** via the standalone Go library or native C-shared FFI SDKs (`C`, `C++`, `Python`, `Node.js/TS`, `Rust`, `Java`, `Ruby`, `C#/.NET`, `PHP`), via the **CLI**, or as a full multi-tenant **REST API + HTMX Security Dashboard + Background Drift Worker**.
 
-> **Design Principles**
+> **Core Security & Accuracy Guarantees**
 > - **No false certainty**: Syntax, MX, or DNS success never claims a mailbox exists or guarantees inbox delivery.
-> - **Privacy by default**: Checked email addresses are not persisted unless explicitly opted in (and then stored strictly as HMAC-SHA256 hashes).
+> - **Privacy by default**: Checked email addresses are never stored unless explicitly opted in (and then stored strictly as HMAC-SHA256 hashes).
 > - **Graceful degradation**: Unavailable threat-intel or RDAP sources reduce confidence without unfairly penalizing security scores.
 > - **Non-intrusive probing**: Never opens SMTP connections to enumerate mailboxes or brute-forces DKIM selectors.
 
@@ -41,7 +44,7 @@ flowchart LR
   subgraph SDKs["In-Process Standalone SDKs (No DB / No Server)"]
     GO["Go Library<br/>pkg/mailsentinel"]
     FFI["C-Shared ABI<br/>cmd/cshared · libmailsentinel"]
-    LANG["C/C++ · Python · Node/TS · Rust<br/>Java · Ruby · C#/.NET · PHP"]
+    LANG["C · C++ · Python · Node/TS · Rust<br/>Java · Ruby · C#/.NET · PHP"]
     GO --> FFI --> LANG
   end
 
@@ -64,12 +67,44 @@ flowchart LR
 
 ---
 
-## Multi-Language Plug-and-Play SDKs
+## 10,000-Email Benchmark & Sample Dataset
 
-Use MailSentinel inside any application without running PostgreSQL, Redis, or an HTTP server. Precompiled `libmailsentinel` binaries (`linux/amd64`, `linux/arm64`, `darwin/arm64`, `windows/amd64`) are built and published automatically on tagged releases (`v*.*.*`) via [`.github/workflows/release.yml`](.github/workflows/release.yml).
+MailSentinel includes a reproducible **10,000-email corpus** ([`examples/benchmark/emails_10k.txt`](examples/benchmark/emails_10k.txt)), **all 10,000 evaluated CSV rows** ([`examples/benchmark/results_10k.csv`](examples/benchmark/results_10k.csv)), and aggregate metrics + full JSON samples ([`examples/benchmark/summary_10k.json`](examples/benchmark/summary_10k.json)).
+
+Measured with `go run ./examples/benchmark -count=10000 -out=examples/benchmark` (8 concurrent workers, deterministic offline DNS resolver):
+
+| Metric | Observed Result | What Was Detected |
+|---|---|---|
+| **Emails Evaluated** | `10,000` | Full synthetic multi-category test corpus |
+| **Total Duration & Throughput** | `139 ms` (`71,640 emails/sec`) | Thread-safe concurrent `Scanner.CheckEmail` |
+| **Syntax Valid / Invalid** | `9,500` / `500` | RFC 5321/5322 validation (`missing @`, `bad..dots`, whitespace) |
+| **Disposable Domains** | `1,250` | `mailinator.com`, `guerrillamail.com`, `yopmail.com`, `tempmail.com`, etc. |
+| **Role-Based / Free / Plus-Tags** | `1,000` / `1,000` / `500` | `admin@`, `security@`, `gmail.com`, `dev+ci@gmail.com` |
+| **IDN / Homoglyphs / Typos** | `1,000` / `500` / `750` | Punycode (`münchen.example`), Cyrillic `і`/`а` lookalikes, `gmai1.com` |
+| **Score Distribution (0–100)** | Avg `82.7` | `80–100`: `7,250` · `50–79`: `1,750` · `0–49`: `1,000` |
+
+<details>
+<summary><strong>Inspect Sample Rows from <code>examples/benchmark/results_10k.csv</code> &amp; Full JSON Finding</strong></summary>
+
+```csv
+index,email,valid,syntax_valid,domain_exists,has_mx,is_disposable,is_role_based,is_free_provider,has_plus_address,is_idn,suspicious,score,confidence,explanation
+1,alice.smith.t11@acme.example.com,true,true,true,true,false,false,false,false,false,false,100.0,0.90,Email quality score: 100/100 (confidence: 90%).
+10,temp-1a@guerrillamail.com,true,true,true,false,true,false,false,false,false,false,50.0,0.80,Email quality score: 50/100 (confidence: 80%).
+11,temp-1b@yopmail.com,true,true,true,true,true,false,false,false,false,false,50.0,0.90,Email quality score: 50/100 (confidence: 90%).
+```
+
+See all 10,000 rows in [`examples/benchmark/results_10k.csv`](examples/benchmark/results_10k.csv) and complete finding JSON objects (including evidence, confidence, limitations, and timestamps) in [`examples/benchmark/summary_10k.json`](examples/benchmark/summary_10k.json).
+
+</details>
+
+---
+
+## Multi-Language Plug-and-Play Examples
+
+Use MailSentinel in-process across any language with zero database or web server required. Full runnable files live in [`examples/languages/`](examples/languages/README.md) and [`sdks/`](sdks/README.md).
 
 <details open>
-<summary><strong>Go</strong> — Native standalone library (<code>go get github.com/meetsoni15/mailsentinel/pkg/mailsentinel</code>)</summary>
+<summary><strong>Go</strong> — Native standalone library (<code>examples/basic/main.go</code>)</summary>
 
 ```go
 package main
@@ -92,27 +127,49 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer scanner.Close()
+	defer func() { _ = scanner.Close() }()
 
-	res, err := scanner.CheckEmail(context.Background(), "hello@mailinator.com")
+	res, err := scanner.CheckEmail(context.Background(), "hello@example.com")
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("valid=%v disposable=%v score=%.1f\n", res.Valid, res.IsDisposable, res.Score.Value)
+	fmt.Printf("Email: %s | Valid: %v | HasMX: %v | Score: %.0f/100\n",
+		res.Email, res.Valid, res.HasMX, res.Score.Value)
 }
 ```
 
 </details>
 
-<details>
-<summary><strong>Python</strong> — Zero-dependency <code>ctypes</code> SDK (<code>pip install "git+https://github.com/meetsoni15/mailsentinel.git#subdirectory=sdks/python"</code>)</summary>
+<details open>
+<summary><strong>Python</strong> — Zero-dependency <code>ctypes</code> SDK (<code>pip install mailsentinel</code>) + Observed Output</summary>
 
 ```python
 from mailsentinel import Scanner
 
-with Scanner(timeout_ms=5000, enable_rdap=True) as scanner:
-    res = scanner.check_email("hello@mailinator.com")
-    print(res["syntax_valid"], res["is_disposable"], res["score"]["value"])
+with Scanner(timeout_ms=1000, dns_resolver="127.0.0.1:1", dnsbl_zones=[]) as scanner:
+    for email in [
+        "alice.smith@acme.example.com",
+        "temp@mailinator.com",
+        "security@acme.example.com",
+        "dev+ci@gmail.com",
+        "billing@gmai1.com",
+        "login@gmaіl.com",
+        "invalid-email",
+    ]:
+        res = scanner.check_email(email)
+        print(email, "-> score:", res["score"]["value"], "disposable:", res["is_disposable"])
+```
+
+**Observed output (`examples/languages/python_example.py`)**:
+```json
+MailSentinel Python SDK v0.1.1
+{"email": "alice.smith@acme.example.com", "syntax_valid": true, "disposable": false, "role_based": false, "free_provider": false, "plus_address": false, "homoglyphs": 0, "similar_domains": 0, "score": 100}
+{"email": "temp@mailinator.com", "syntax_valid": true, "disposable": true, "role_based": false, "free_provider": false, "plus_address": false, "homoglyphs": 0, "similar_domains": 0, "score": 60}
+{"email": "security@acme.example.com", "syntax_valid": true, "disposable": false, "role_based": true, "free_provider": false, "plus_address": false, "homoglyphs": 0, "similar_domains": 0, "score": 100}
+{"email": "dev+ci@gmail.com", "syntax_valid": true, "disposable": false, "role_based": false, "free_provider": true, "plus_address": true, "homoglyphs": 0, "similar_domains": 0, "score": 100}
+{"email": "billing@gmai1.com", "syntax_valid": true, "disposable": false, "role_based": true, "free_provider": false, "plus_address": false, "homoglyphs": 0, "similar_domains": 1, "score": 90}
+{"email": "login@gma\u0456l.com", "syntax_valid": true, "disposable": false, "role_based": false, "free_provider": false, "plus_address": false, "homoglyphs": 1, "similar_domains": 0, "score": 75}
+{"email": "invalid-email", "syntax_valid": false, "disposable": false, "role_based": false, "free_provider": false, "plus_address": false, "homoglyphs": 0, "similar_domains": 0, "score": 0}
 ```
 
 </details>
@@ -120,13 +177,17 @@ with Scanner(timeout_ms=5000, enable_rdap=True) as scanner:
 <details>
 <summary><strong>Node.js / TypeScript</strong> — GitHub Packages (<code>npm install @meetsoni15/mailsentinel</code>)</summary>
 
+File: [`examples/languages/node_example.mjs`](examples/languages/node_example.mjs)
+
 ```js
 import { Scanner } from "@meetsoni15/mailsentinel";
 
-const scanner = new Scanner({ timeout_ms: 5000, enable_rdap: true });
+const scanner = new Scanner({ timeout_ms: 1000, dns_resolver: "127.0.0.1:1", dnsbl_zones: [] });
 try {
-  const res = scanner.checkEmail("hello@mailinator.com");
-  console.log(res.syntax_valid, res.is_disposable, res.score.value);
+  for (const email of ["alice.smith@acme.example.com", "temp@mailinator.com", "invalid-email"]) {
+    const res = scanner.checkEmail(email);
+    console.log(res.email, res.syntax_valid, res.is_disposable, res.score.value);
+  }
 } finally {
   scanner.close();
 }
@@ -135,53 +196,78 @@ try {
 </details>
 
 <details>
-<summary><strong>Rust</strong> — Git Cargo crate (<code>sdks/rust</code>)</summary>
+<summary><strong>Rust</strong> — Zero-dep Cargo crate (<code>sdks/rust/examples/check_emails.rs</code>) + Observed Output</summary>
 
 ```rust
 use mailsentinel::Scanner;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let scanner = Scanner::new(r#"{"timeout_ms":5000}"#)?;
-    let json = scanner.check_email("hello@mailinator.com")?;
-    println!("{json}");
+    let scanner = Scanner::new(r#"{"timeout_ms":1000,"dns_resolver":"127.0.0.1:1","dnsbl_zones":[]}"#)?;
+    for email in ["alice.smith@acme.example.com", "temp@mailinator.com", "invalid-email"] {
+        println!("{}", scanner.check_email(email)?);
+    }
     Ok(())
 }
 ```
 
-</details>
-
-<details>
-<summary><strong>C / C++</strong> — Direct C ABI & RAII wrapper (<code>sdks/c/mailsentinel.h</code>, <code>mailsentinel.hpp</code>)</summary>
-
-```c
-#include <stdio.h>
-#include "mailsentinel.h"
-
-int main(void) {
-    uint64_t scanner = ms_scanner_new("{\"timeout_ms\":5000}");
-    char* res = ms_check_email(scanner, "hello@mailinator.com");
-    printf("%s\n", res);
-    ms_free_string(res);
-    ms_scanner_free(scanner);
-    return 0;
-}
+**Observed output (`cargo run --example check_emails`)**:
+```text
+MailSentinel Rust SDK v0.1.1
+{"ok":true,"data":{"email":"alice.smith@acme.example.com","syntax_valid":true,"is_disposable":false,...,"score":{"value":100,"confidence":0.35,...}}}
+{"ok":true,"data":{"email":"temp@mailinator.com","syntax_valid":true,"is_disposable":true,...,"score":{"value":60,...}}}
+{"ok":true,"data":{"email":"invalid-email","syntax_valid":false,...,"score":{"value":0,"confidence":1,...}}}
 ```
 
 </details>
 
 <details>
-<summary><strong>Java · Ruby · C# (.NET) · PHP</strong> — GitHub Packages & Composer (<code>sdks/java</code>, <code>sdks/ruby</code>, <code>sdks/dotnet</code>, <code>sdks/php</code>)</summary>
+<summary><strong>C &amp; C++17</strong> — Direct C ABI &amp; RAII wrapper (<code>sdks/c/example.c</code>, <code>examples/languages/cpp_example.cpp</code>) + Observed Output</summary>
 
-| Language | Package Coordinates / Install | SDK Entrypoint |
-|---|---|---|
-| **Java** | Maven `com.github.meetsoni15:mailsentinel` (`maven.pkg.github.com`) | [`sdks/java`](sdks/java/README.md) |
-| **Ruby** | Gem `mailsentinel` (`rubygems.pkg.github.com`, stdlib `Fiddle`) | [`sdks/ruby`](sdks/ruby/README.md) |
-| **C# / .NET** | NuGet `MailSentinel` (`nuget.pkg.github.com`, `net8.0`) | [`sdks/dotnet`](sdks/dotnet/README.md) |
-| **PHP** | Composer `meetsoni15/mailsentinel` (`ext-ffi`) | [`sdks/php`](sdks/php/README.md) |
+```cpp
+#include <iostream>
+#include "mailsentinel.hpp"
+
+int main() {
+    mailsentinel::Scanner scanner(R"({"timeout_ms":1000,"dns_resolver":"127.0.0.1:1","dnsbl_zones":[]})");
+    std::cout << scanner.check_email("temp@mailinator.com") << "\n";
+}
+```
+
+**Observed output (`sdks/c/example.c` & `cpp_example.cpp`)**:
+```text
+MailSentinel C SDK version: 0.1.1
+Offline check ok: {"ok":true,"data":{"email":"user@mailinator.com","valid":false,"syntax_valid":true,"local_part":"user","domain":"mailinator.com",...
+```
 
 </details>
 
-See [sdks/README.md](sdks/README.md) for registry configuration and `make test-sdks`.
+<details>
+<summary><strong>Ruby</strong> — Stdlib <code>Fiddle</code> gem (<code>examples/languages/ruby_example.rb</code>) + Observed Output</summary>
+
+```ruby
+MailSentinel::Scanner.open({ timeout_ms: 1000, dns_resolver: "127.0.0.1:1", dnsbl_zones: [] }) do |scanner|
+  res = scanner.check_email("login@gmaіl.com")
+  puts "#{res['email']} homoglyphs=#{res['homoglyphs'].size} score=#{res['score']['value']}"
+end
+```
+
+**Observed output (`ruby examples/languages/ruby_example.rb`)**:
+```json
+MailSentinel Ruby SDK v0.1.1
+{"email":"alice.smith@acme.example.com","syntax_valid":true,"disposable":false,"role_based":false,"free_provider":false,"plus_address":false,"homoglyphs":0,"similar_domains":0,"score":100}
+{"email":"login@gmaіl.com","syntax_valid":true,"disposable":false,"role_based":false,"free_provider":false,"plus_address":false,"homoglyphs":1,"similar_domains":0,"score":75}
+```
+
+</details>
+
+<details>
+<summary><strong>Java · C# (.NET 8) · PHP 8.1+</strong> — Maven, NuGet &amp; Composer FFI Examples</summary>
+
+- **Java (JNA / Maven GitHub Packages)**: [`examples/languages/java_example/Example.java`](examples/languages/java_example/Example.java)
+- **C# / .NET 8 (`NativeLibrary` P/Invoke)**: [`examples/languages/dotnet_example/Program.cs`](examples/languages/dotnet_example/Program.cs)
+- **PHP 8.1+ (`ext-ffi`)**: [`examples/languages/php_example.php`](examples/languages/php_example.php)
+
+</details>
 
 ---
 
@@ -248,7 +334,7 @@ go build -o bin/mailsentinel-worker ./cmd/worker
 | **Kubernetes** | [`deployments/kubernetes/`](deployments/kubernetes/kustomization.yaml) | Restricted Pod Security, Kustomize, StatefulSet, Migrate Job, HPA, Ingress |
 | **Terraform** | [`deployments/terraform/`](deployments/terraform/main.tf) | Reproducible Kubernetes namespace, secrets, API & worker provisioning |
 | **Cloudflare** | [`deployments/cloudflare/`](deployments/cloudflare/README.md) | Terraform Zero Trust Tunnel (`cloudflared`), proxied DNS CNAME, strict TLS 1.2/1.3, WAF `/metrics` block, K8s `cloudflared`, and Edge Proxy Worker |
-| **GitHub Actions** | [`.github/workflows/`](.github/workflows/ci.yml) | `ci.yml` (Go vet, `golangci-lint`, `-race`, parser fuzzing, `govulncheck`, Docker, Terraform, all 8 SDK tests), `release.yml`, and `sdk-release.yml` |
+| **GitHub Actions** | [`.github/workflows/`](.github/workflows/ci.yml) | `ci.yml` (Go vet, `golangci-lint`, `-race`, parser fuzzing, `govulncheck`, Docker, Terraform, all SDK tests), `release.yml`, and `pages.yml` |
 
 ---
 
@@ -262,15 +348,17 @@ go build -o bin/mailsentinel-worker ./cmd/worker
 
 ## Documentation
 
+- [**Official Site & Overview**](https://mailsentinel.meetsoni.me)
 - [**Architecture**](docs/architecture.md)
 - [**Go Library Guide**](docs/library-guide.md) & [**Multi-Language SDKs**](sdks/README.md)
-- [**Release & Package Publishing**](docs/releasing.md)
+- [**10,000-Email Benchmark & Corpus**](examples/benchmark/README.md) & [**Language Examples**](examples/languages/README.md)
 - [**CLI Reference**](docs/cli-reference.md)
 - [**REST API Reference**](docs/api-reference.md) & [**OpenAPI 3.1 Spec**](docs/openapi.yaml)
 - [**Configuration Reference**](docs/configuration.md)
 - [**Security & Privacy Model**](docs/security.md)
 - [**Threat Intel & RDAP Providers**](docs/providers.md)
 - [**Deployment Guide**](docs/deployment.md) & [**Cloudflare Tunnel / Worker Guide**](deployments/cloudflare/README.md)
+- [**Release & Package Publishing**](docs/releasing.md)
 - [**Changelog**](CHANGELOG.md)
 
 ---

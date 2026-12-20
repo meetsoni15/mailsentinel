@@ -21,7 +21,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://meetsoni15.github.io/mailsentinel/"
+Homepage = "https://mailsentinel.meetsoni.me/"
 Repository = "https://github.com/meetsoni15/mailsentinel"
 Documentation = "https://github.com/meetsoni15/mailsentinel#documentation"
 
