@@ -75,6 +75,8 @@ sdks/python/mailsentinel/_native/
 sdks/node/node_modules/
 sdks/node/native/
 sdks/ruby/native/
+sdks/php/native/
+sdks/java/src/main/resources/
 sdks/ruby/*.gem
 __pycache__/
 *.pyc

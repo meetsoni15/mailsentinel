@@ -22,7 +22,7 @@ Using only the automatic `GITHUB_TOKEN` (no extra secrets required), GitHub Acti
    - **Java**: `https://maven.pkg.github.com/meetsoni15/mailsentinel`
    - **Ruby**: `https://rubygems.pkg.github.com/meetsoni15`
    - **C# / .NET**: `https://nuget.pkg.github.com/meetsoni15/index.json`
-6. Attach C/C++ shared library tarballs, Python `.whl` / `.tar.gz` (with bundled multi-OS native libraries), CLI/API/Worker archives, and `checksums.txt` to the **GitHub Release**.
+6. Attach C/C++ shared library tarballs, Java `.jar` (with JNA native libs embedded), Ruby `.gem`, .NET `.nupkg`, Rust `.crate`, PHP `.tar.gz`, CLI/API/Worker archives, and `checksums.txt` directly to the **GitHub Release** (while Python publishes to PyPI and npm publishes to GitHub Packages / npmjs.org).
 7. Make **Go** (`go get github.com/meetsoni15/mailsentinel/pkg/mailsentinel@v0.1.0`) and **Rust** (`git = "https://github.com/meetsoni15/mailsentinel", tag = "v0.1.0"`) available via Git tag.
 
 ## 2. Optional Public Registry Publishing

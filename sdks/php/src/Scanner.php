@@ -67,7 +67,15 @@ final class Scanner
             'Windows' => 'mailsentinel.dll',
             default => 'libmailsentinel.so',
         };
+        $osTag = match (PHP_OS_FAMILY) {
+            'Darwin' => 'darwin',
+            'Windows' => 'windows',
+            default => 'linux',
+        };
+        $machine = strtolower(php_uname('m'));
+        $archTag = (str_contains($machine, 'arm64') || str_contains($machine, 'aarch64')) ? 'arm64' : 'amd64';
         $candidates = [
+            dirname(__DIR__) . "/native/{$osTag}-{$archTag}/{$fname}",
             dirname(__DIR__) . "/native/{$fname}",
             dirname(__DIR__, 3) . "/bin/{$fname}",
             "/usr/local/lib/{$fname}",
