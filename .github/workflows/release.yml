@@ -241,10 +241,12 @@ jobs:
           distribution: temurin
           java-version: "17"
           server-id: github
-          server-username: ${{ github.actor }}
-          server-password: ${{ secrets.GITHUB_TOKEN }}
+          server-username-env-var: GITHUB_ACTOR
+          server-password-env-var: GITHUB_TOKEN
       - name: Build & publish Java Maven SDK (GitHub Packages)
         working-directory: sdks/java
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mvn -B versions:set -DnewVersion="${RELEASE_VERSION}" -DgenerateBackupPoms=false
           mvn -B package -DskipTests
@@ -280,12 +282,15 @@ jobs:
       - name: Pack & publish .NET NuGet (GitHub Packages + optional NuGet.org)
         working-directory: sdks/dotnet
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PUBLIC_NUGET_KEY: ${{ secrets.NUGET_API_KEY }}
         run: |
           dotnet pack MailSentinel.csproj -c Release -p:PackageVersion="${RELEASE_VERSION}" -o nupkgs
           cp nupkgs/*.nupkg ../../sdk-dist/
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            dotnet nuget push nupkgs/*.nupkg --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" --api-key "${{ secrets.GITHUB_TOKEN }}" --skip-duplicate
+            dotnet nuget remove source github >/dev/null 2>&1 || true
+            dotnet nuget add source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" --name github --username "${{ github.actor }}" --password "${GITHUB_TOKEN}" --store-password-in-clear-text
+            dotnet nuget push nupkgs/*.nupkg --source github --api-key "${GITHUB_TOKEN}" --skip-duplicate
             if [[ -n "${PUBLIC_NUGET_KEY}" ]]; then
               dotnet nuget push nupkgs/*.nupkg --source "https://api.nuget.org/v3/index.json" --api-key "${PUBLIC_NUGET_KEY}" --skip-duplicate
             fi
