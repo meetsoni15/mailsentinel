@@ -32,7 +32,7 @@ To also push packages to public third-party registries during tag releases, add 
 | Registry | Secret Name | Package |
 |---|---|---|
 | PyPI | `PYPI_API_TOKEN` | `mailsentinel` |
-| npmjs.com | `NPM_TOKEN` | `@meetsoni15/mailsentinel` |
+| npmjs.com | `NPM_TOKEN` *(or OIDC Trusted Publishing)* | `@meetsoni15/mailsentinel` — `NPM_TOKEN` must be a **Granular Access Token with Bypass 2FA enabled**; or configure npm **Trusted Publisher** (`release.yml`) and remove `NPM_TOKEN` after initial publish |
 | RubyGems.org | `RUBYGEMS_API_KEY` | `mailsentinel` |
 | NuGet.org | `NUGET_API_KEY` | `MailSentinel` |
 | crates.io | `CARGO_REGISTRY_TOKEN` | `mailsentinel` |
