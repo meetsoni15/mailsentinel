@@ -30,6 +30,11 @@ mem.prof
 .DS_Store
 Thumbs.db
 
+# Cloudflare / Wrangler local state & secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+
 # Environment
 .env
 .env.local

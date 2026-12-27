@@ -1,0 +1,10 @@
+# Prevent sensitive local or Wrangler files inside site/ from being served publicly
+.wrangler
+.wrangler/**
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+wrangler.*
+.DS_Store
+*.bak

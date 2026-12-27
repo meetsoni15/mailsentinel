@@ -386,8 +386,8 @@ go build -o bin/mailsentinel-worker ./cmd/worker
 | **Docker** | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) | Non-root UID `10001`, `read_only: true`, `no-new-privileges`, PostgreSQL 16 + Redis 7 |
 | **Kubernetes** | [`deployments/kubernetes/`](deployments/kubernetes/kustomization.yaml) | Restricted Pod Security, Kustomize, StatefulSet, Migrate Job, HPA, Ingress |
 | **Terraform** | [`deployments/terraform/`](deployments/terraform/main.tf) | Reproducible Kubernetes namespace, secrets, API & worker provisioning |
-| **Cloudflare** | [`deployments/cloudflare/`](deployments/cloudflare/README.md) | Terraform Zero Trust Tunnel (`cloudflared`), proxied DNS CNAME, strict TLS 1.2/1.3, WAF `/metrics` block, K8s `cloudflared`, and Edge Proxy Worker |
-| **GitHub Actions** | [`.github/workflows/`](.github/workflows/ci.yml) | `ci.yml` (Go vet, `golangci-lint`, `-race`, parser fuzzing, `govulncheck`, Docker, Terraform, all SDK tests), `release.yml`, and `pages.yml` |
+| **Cloudflare** | [`wrangler.jsonc`](wrangler.jsonc), [`deployments/cloudflare/`](deployments/cloudflare/README.md) | Direct Wrangler static site deploy ([`site/.assetsignore`](site/.assetsignore)), Terraform Zero Trust Tunnel (`cloudflared`), strict TLS 1.2/1.3, WAF `/metrics` block, K8s `cloudflared`, and Edge Proxy Worker |
+| **GitHub Actions** | [`.github/workflows/`](.github/workflows/ci.yml) | `ci.yml` (Go vet, `golangci-lint`, `-race`, parser fuzzing, `govulncheck`, Docker, Terraform, all SDK tests), `release.yml`, `pages.yml`, and `cloudflare.yml` |
 
 ---
 
