@@ -27,7 +27,7 @@
     "alternateName": ["Mail Sentinel", "mailsentinel"],
     "applicationCategory": "SecurityApplication",
     "operatingSystem": "Linux, macOS, Windows",
-    "softwareVersion": "0.1.1",
+    "softwareVersion": "0.1.3",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "url": "https://mailsentinel.meetsoni.me/",
     "downloadUrl": "https://github.com/meetsoni15/mailsentinel/releases",
@@ -197,6 +197,7 @@
         <a href="#capabilities">Capabilities</a>
         <a href="https://github.com/meetsoni15/mailsentinel#documentation">Docs</a>
         <a href="https://pypi.org/project/mailsentinel/">PyPI</a>
+        <a href="https://www.npmjs.com/package/@meetsoni15/mailsentinel">npm</a>
         <a href="https://github.com/meetsoni15/mailsentinel/releases">Releases</a>
         <a href="https://github.com/meetsoni15/mailsentinel">GitHub</a>
       </nav>
@@ -212,8 +213,9 @@
       </p>
       <div class="cta-row">
         <a class="btn primary" href="https://github.com/meetsoni15/mailsentinel">View on GitHub</a>
-        <a class="btn" href="https://pypi.org/project/mailsentinel/">Install Python SDK</a>
-        <a class="btn" href="https://github.com/meetsoni15/mailsentinel/blob/main/docs/openapi.yaml">OpenAPI 3.1 Spec</a>
+        <a class="btn" href="https://pypi.org/project/mailsentinel/">PyPI (Python)</a>
+        <a class="btn" href="https://www.npmjs.com/package/@meetsoni15/mailsentinel">npm (Node/TS)</a>
+        <a class="btn" href="https://github.com/meetsoni15/mailsentinel/releases/latest">Release v0.1.3</a>
       </div>
     </section>
 
@@ -225,6 +227,7 @@
           <button class="tab-btn" role="tab" aria-selected="false" data-lang="python">Python</button>
           <button class="tab-btn" role="tab" aria-selected="false" data-lang="node">Node.js</button>
           <button class="tab-btn" role="tab" aria-selected="false" data-lang="rust">Rust</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-lang="java">Java</button>
           <button class="tab-btn" role="tab" aria-selected="false" data-lang="cli">CLI</button>
           <button class="tab-btn" role="tab" aria-selected="false" data-lang="docker">Docker</button>
         </div>
@@ -284,10 +287,15 @@ import { Scanner } from "@meetsoni15/mailsentinel";
 const scanner = new Scanner({ timeout_ms: 5000 });
 console.log(scanner.checkEmail("hello@mailinator.com"));
 scanner.close();`,
-      rust: `# Cargo.toml: mailsentinel = { git = "https://github.com/meetsoni15/mailsentinel" }
+      rust: `# Cargo.toml: mailsentinel = { git = "https://github.com/meetsoni15/mailsentinel", tag = "v0.1.3" }
 
 let scanner = mailsentinel::Scanner::new(r#"{"timeout_ms":5000}"#)?;
 let json = scanner.check_email("hello@mailinator.com")?;`,
+      java: `// Add mailsentinel-0.1.3.jar from GitHub Releases (native libs embedded)
+try (var scanner = new io.github.meetsoni15.mailsentinel.Scanner()) {
+    var res = scanner.checkEmail("hello@mailinator.com");
+    System.out.println(res.path("is_disposable").asBoolean());
+}`,
       cli: `mailsentinel email check user@example.com
 mailsentinel domain analyze example.com --format json
 mailsentinel domain dkim example.com --selector selector1

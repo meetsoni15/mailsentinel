@@ -10,16 +10,17 @@
 
 ### Email Reputation, DNS Posture & Sender Authentication Intelligence Platform
 
-**Official Site & Live Docs:** [**https://mailsentinel.meetsoni.me**](https://mailsentinel.meetsoni.me)
+**Official Site:** [**https://mailsentinel.meetsoni.me**](https://mailsentinel.meetsoni.me) · **Latest Release:** [**v0.1.3**](https://github.com/meetsoni15/mailsentinel/releases/latest)
 
 [![Website](https://img.shields.io/badge/Website-mailsentinel.meetsoni.me-38bdf8?style=flat-square&logo=cloudflare&logoColor=white)](https://mailsentinel.meetsoni.me)
-[![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
-[![CI](https://img.shields.io/github/actions/workflow/status/meetsoni15/mailsentinel/ci.yml?branch=main&label=CI&style=flat-square&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
-[![Release](https://img.shields.io/github/actions/workflow/status/meetsoni15/mailsentinel/release.yml?label=Release&style=flat-square&logo=github&logoColor=white)](.github/workflows/release.yml)
+[![Release](https://img.shields.io/github/v/release/meetsoni15/mailsentinel?style=flat-square&logo=github&color=34d399)](https://github.com/meetsoni15/mailsentinel/releases/latest)
+[![Go Version](https://img.shields.io/badge/Go-1.26.12-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
 [![PyPI](https://img.shields.io/pypi/v/mailsentinel?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/mailsentinel/)
+[![npm](https://img.shields.io/npm/v/%40meetsoni15%2Fmailsentinel?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/@meetsoni15/mailsentinel)
+[![CI](https://img.shields.io/github/actions/workflow/status/meetsoni15/mailsentinel/ci.yml?branch=main&label=CI&style=flat-square&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
-[**Live Site**](https://mailsentinel.meetsoni.me) · [**10k Benchmark**](#10000-email-benchmark--sample-dataset) · [**SDK Examples**](#multi-language-plug-and-play-examples) · [**Architecture**](#architecture) · [**Quick Start**](#quick-start) · [**Deploy & Cloudflare**](#deployment--cloudflare) · [**Docs**](#documentation)
+[**Live Site**](https://mailsentinel.meetsoni.me) · [**Install Matrix**](#install-everywhere-v013) · [**10k Benchmark**](#10000-email-benchmark--sample-dataset) · [**SDK Examples**](#multi-language-plug-and-play-examples) · [**Web UI & API**](#web-ui--rest-api) · [**Deploy & Cloudflare**](#deployment--cloudflare) · [**Docs**](#documentation)
 
 </div>
 
@@ -37,7 +38,25 @@ Run it **in-process with zero database** via the standalone Go library or native
 
 ---
 
-## Architecture
+## Install Everywhere (`v0.1.3`)
+
+| Target | Registry / Asset | Install / Download |
+|---|---|---|
+| **Go Library** | Go Modules | `go get github.com/meetsoni15/mailsentinel/pkg/mailsentinel@v0.1.3` |
+| **Python** | [PyPI](https://pypi.org/project/mailsentinel/) | `pip install mailsentinel` *(bundles Linux/macOS/Windows native libs)* |
+| **Node.js / TS** | [npm](https://www.npmjs.com/package/@meetsoni15/mailsentinel) & GitHub Packages | `npm install @meetsoni15/mailsentinel` |
+| **Java** | [GitHub Release](https://github.com/meetsoni15/mailsentinel/releases/tag/v0.1.3) & GitHub Packages | Download `mailsentinel-0.1.3.jar` *(JNA native libs embedded inside JAR)* |
+| **Ruby** | [GitHub Release](https://github.com/meetsoni15/mailsentinel/releases/tag/v0.1.3) & GitHub Packages | `gem install mailsentinel-0.1.3.gem` *(multi-OS native libs bundled)* |
+| **C# / .NET 8** | [GitHub Release](https://github.com/meetsoni15/mailsentinel/releases/tag/v0.1.3) & GitHub Packages | `MailSentinel.0.1.3.nupkg` *(RID native binaries bundled)* |
+| **Rust** | [GitHub Release](https://github.com/meetsoni15/mailsentinel/releases/tag/v0.1.3) & Git | `mailsentinel = { git = "https://github.com/meetsoni15/mailsentinel", tag = "v0.1.3" }` |
+| **PHP 8.1+** | [GitHub Release](https://github.com/meetsoni15/mailsentinel/releases/tag/v0.1.3) | `mailsentinel-php_v0.1.3.tar.gz` *(bundled native libs + `ext-ffi`)* |
+| **C / C++** | [GitHub Release](https://github.com/meetsoni15/mailsentinel/releases/tag/v0.1.3) | `libmailsentinel_v0.1.3_<os>-<arch>.tar.gz` + `mailsentinel.h` / `.hpp` |
+| **CLI & Servers** | [GitHub Release](https://github.com/meetsoni15/mailsentinel/releases/tag/v0.1.3) | `mailsentinel_v0.1.3_<os>_<arch>.tar.gz` (`mailsentinel`, `-api`, `-worker`) |
+| **Docker** | GHCR | `docker pull ghcr.io/meetsoni15/mailsentinel:v0.1.3` |
+
+---
+
+## Architecture & Scoring Pipeline
 
 ```mermaid
 flowchart LR
@@ -63,6 +82,14 @@ flowchart LR
     WRK --> PG
     CF --> API
   end
+```
+
+```mermaid
+flowchart TD
+  IN["Target: Email / Domain / IP"] --> CHK["Analyzers: Syntax · IDNA · DNS · RDAP · SPF · DKIM · DMARC · DNSBL"]
+  CHK --> FND["Findings (Evidence · Severity · Confidence · Limitations · Timestamp)"]
+  FND --> ENG["Explainable Scoring Engine (0–100, 100 = Healthy / Low Risk)"]
+  ENG --> OUT["Category Scores + Overall Assessment + Remediation Advice"]
 ```
 
 ---
@@ -175,7 +202,7 @@ MailSentinel Python SDK v0.1.1
 </details>
 
 <details>
-<summary><strong>Node.js / TypeScript</strong> — GitHub Packages (<code>npm install @meetsoni15/mailsentinel</code>)</summary>
+<summary><strong>Node.js / TypeScript</strong> — npm (<code>npm install @meetsoni15/mailsentinel</code>)</summary>
 
 File: [`examples/languages/node_example.mjs`](examples/languages/node_example.mjs)
 
@@ -261,11 +288,11 @@ MailSentinel Ruby SDK v0.1.1
 </details>
 
 <details>
-<summary><strong>Java · C# (.NET 8) · PHP 8.1+</strong> — Maven, NuGet &amp; Composer FFI Examples</summary>
+<summary><strong>Java · C# (.NET 8) · PHP 8.1+</strong> — Release Archive &amp; FFI Examples</summary>
 
-- **Java (JNA / Maven GitHub Packages)**: [`examples/languages/java_example/Example.java`](examples/languages/java_example/Example.java)
-- **C# / .NET 8 (`NativeLibrary` P/Invoke)**: [`examples/languages/dotnet_example/Program.cs`](examples/languages/dotnet_example/Program.cs)
-- **PHP 8.1+ (`ext-ffi`)**: [`examples/languages/php_example.php`](examples/languages/php_example.php)
+- **Java (`mailsentinel-0.1.3.jar`)**: [`examples/languages/java_example/Example.java`](examples/languages/java_example/Example.java)
+- **C# / .NET 8 (`MailSentinel.0.1.3.nupkg`)**: [`examples/languages/dotnet_example/Program.cs`](examples/languages/dotnet_example/Program.cs)
+- **PHP 8.1+ (`mailsentinel-php_v0.1.3.tar.gz`)**: [`examples/languages/php_example.php`](examples/languages/php_example.php)
 
 </details>
 
@@ -283,6 +310,32 @@ MailSentinel Ruby SDK v0.1.1
 | **Monitoring & Alerts** | Background worker (`cmd/worker`) performing canonical SHA-256 DNS/auth snapshot diffing (`spf_changed`, `dmarc_changed`, `mx_changed`, `ns_changed`, `score_dropped`) with SSRF-safe HMAC webhooks, Slack & SMTP alerts |
 | **DMARC Analytics** | Safe RFC 7489 DMARC aggregate XML/gzip parser (XXE-blocked, 5 MiB bounded), sending IP breakdown, unauthorized sender flags & historical storage |
 | **Lookalike Detection** | Typo omission, duplication, transposition, adjacent-key, vowel swap, TLD variation, hyphenation & Cyrillic/Latin homoglyph generator with optional DNS checks |
+
+---
+
+## Web UI & REST API
+
+<details>
+<summary><strong>Explore All 8 Web Dashboard Pages &amp; <code>/api/v1</code> Endpoints</strong></summary>
+
+- **`/dashboard`**: Organization security posture score, Chart.js health distribution, monitored domain summary, and recent open findings.
+- **`/email`**: Real-time HTMX email intelligence checker (syntax, disposable, role, free, plus-tag, homoglyph, typo similarity, MX & findings).
+- **`/domain`**: Full domain & selector-based DKIM analyzer (`A`/`AAAA`/`MX`/`NS`/`TXT`/`CAA`/`SOA`, DNSSEC, RDAP, SPF, DKIM, DMARC, BIMI, MTA-STS, TLS-RPT).
+- **`/ip`**: IPv4/IPv6 classification (`clean`, `listed`, `suspicious`, `confirmed_malicious`), rDNS/FCrDNS, ASN/RDAP metadata, and DNSBL status table.
+- **`/monitoring`**: Domain registration, scheduled check intervals, SHA-256 DNS drift timeline (`spf_changed`, `dmarc_changed`, `mx_changed`, `ns_changed`), and HTMX alert acknowledgment.
+- **`/dmarc`**: RFC 7489 DMARC XML/gzip report upload, Chart.js pass/fail visualization, unauthorized sender detection, and persisted report history.
+- **`/threats`**: Brand impersonation lookalike domain permutation generator (+ optional live DNS check) and configured provider status.
+- **`/settings`**: Organization API key issuance/revocation (`ms_live_...`), webhook/Slack/email alert channel management, and privacy/retention settings.
+
+**Quick API Example**:
+```sh
+curl -sS http://127.0.0.1:8080/api/v1/domain/analyze \
+  -H "X-API-Key: ms_live_YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"domain":"example.com","dkim_selectors":["selector1"]}'
+```
+
+</details>
 
 ---
 
@@ -348,18 +401,18 @@ go build -o bin/mailsentinel-worker ./cmd/worker
 
 ## Documentation
 
-- [**Official Site & Overview**](https://mailsentinel.meetsoni.me)
-- [**Architecture**](docs/architecture.md)
-- [**Go Library Guide**](docs/library-guide.md) & [**Multi-Language SDKs**](sdks/README.md)
-- [**10,000-Email Benchmark & Corpus**](examples/benchmark/README.md) & [**Language Examples**](examples/languages/README.md)
-- [**CLI Reference**](docs/cli-reference.md)
-- [**REST API Reference**](docs/api-reference.md) & [**OpenAPI 3.1 Spec**](docs/openapi.yaml)
-- [**Configuration Reference**](docs/configuration.md)
-- [**Security & Privacy Model**](docs/security.md)
-- [**Threat Intel & RDAP Providers**](docs/providers.md)
-- [**Deployment Guide**](docs/deployment.md) & [**Cloudflare Tunnel / Worker Guide**](deployments/cloudflare/README.md)
-- [**Release & Package Publishing**](docs/releasing.md)
-- [**Changelog**](CHANGELOG.md)
+| Guide | Topic |
+|---|---|
+| [**Official Site & Live Docs**](https://mailsentinel.meetsoni.me) | Interactive overview & quickstart (`mailsentinel.meetsoni.me`) |
+| [**Installation**](docs/installation.md) & [**Quick Start**](docs/quickstart.md) | Binary downloads, SDK setup, and 5-minute SaaS startup |
+| [**Architecture**](docs/architecture.md) & [**Database Schema**](docs/database.md) | Layer design, ER diagram, and 21 PostgreSQL tables/migrations |
+| [**Go Library Guide**](docs/library-guide.md) & [**Multi-Language SDKs**](sdks/README.md) | Standalone Go API options and FFI packages across 9 languages |
+| [**10k Email Benchmark**](examples/benchmark/README.md) & [**Code Examples**](examples/languages/README.md) | 10,000-email dataset, CSV results, and runnable multi-lang scripts |
+| [**CLI Reference**](docs/cli-reference.md) & [**REST API Reference**](docs/api-reference.md) | Commands, output formats, auth, and [OpenAPI 3.1 Spec](docs/openapi.yaml) |
+| [**Configuration**](docs/configuration.md) & [**Providers**](docs/providers.md) | `MAILSENTINEL_*` env vars, RDAP, DNSBLs & circuit-broken adapters |
+| [**Security Model**](docs/security.md) & [**Backup & Restore**](docs/backup-restore.md) | Threat model, SSRF/XXE/CSRF guards, `pg_dump`/`pg_restore` & retention |
+| [**Deployment**](docs/deployment.md) & [**Cloudflare Guide**](deployments/cloudflare/README.md) | Docker Compose, Kubernetes, Terraform, and Cloudflare Zero Trust Tunnel |
+| [**Release Guide**](docs/releasing.md) · [**Contributing**](docs/contributing.md) · [**Changelog**](CHANGELOG.md) | Automated tag releases, local checks, and version history |
 
 ---
 
