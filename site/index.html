@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MailSentinel (Mail Sentinel) — Email Reputation, SPF/DKIM/DMARC &amp; Security Intelligence</title>
-  <meta name="description" content="MailSentinel (Mail Sentinel) is an open-source Go email reputation, DNS posture, SPF, DKIM, DMARC, RDAP, and threat intelligence platform with plug-and-play SDKs for Python, Node.js, Rust, Java, Ruby, C#, PHP, and C/C++." />
-  <meta name="keywords" content="MailSentinel, Mail Sentinel, email reputation, email security, SPF checker, DKIM analyzer, DMARC analyzer, disposable email detection, RDAP, DNSBL, Go security library" />
+  <title>MailSentinel (Mail Sentinel) — Interactive Email Reputation, SPF/DKIM/DMARC &amp; Security Intelligence</title>
+  <meta name="description" content="MailSentinel (Mail Sentinel) is an open-source Go email reputation, DNS posture, SPF, DKIM, DMARC, RDAP, and threat intelligence platform with interactive labs and plug-and-play SDKs for Go, Python, Node.js, Rust, Java, Ruby, C#, PHP, and C/C++." />
+  <meta name="keywords" content="MailSentinel, Mail Sentinel, email reputation, email security, SPF checker, DKIM analyzer, DMARC analyzer, disposable email detection, homoglyph detector, RDAP, DNSBL, Go security library" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://mailsentinel.meetsoni.me/" />
 
   <meta property="og:type" content="website" />
   <meta property="og:title" content="MailSentinel (Mail Sentinel) — Email Reputation &amp; Security Intelligence Platform" />
-  <meta property="og:description" content="Analyze email addresses, sending domains, SPF/DKIM/DMARC authentication, IP DNSBLs, and domain drift in-process across Go, Python, Node.js, Rust, Java, Ruby, C#, PHP, and C/C++." />
+  <meta property="og:description" content="Analyze email addresses, live DNS/SPF/DKIM/DMARC posture, homoglyphs, lookalikes, IP DNSBLs, and domain drift across Go and 9 language SDKs." />
   <meta property="og:url" content="https://mailsentinel.meetsoni.me/" />
   <meta property="og:site_name" content="MailSentinel" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="MailSentinel (Mail Sentinel) — Email Reputation &amp; Security Intelligence" />
-  <meta name="twitter:description" content="Open-source email reputation, SPF/DKIM/DMARC, and DNS drift platform in Go with native multi-language SDKs." />
+  <meta name="twitter:title" content="MailSentinel (Mail Sentinel) — Interactive Email &amp; DNS Security Workbench" />
+  <meta name="twitter:description" content="Live email &amp; DoH inspector, SPF/DMARC remediation simulator, lookalike threat generator, and 71,640/s Go core with 9 language SDKs." />
 
   <script type="application/ld+json">
   {
@@ -39,37 +39,50 @@
 
   <style>
     :root {
-      --bg: #070b14;
-      --surface: #0e1628;
-      --surface-2: #142038;
-      --border: #233252;
+      --bg: #050912;
+      --surface: #0d1526;
+      --surface-2: #132038;
+      --border: #233354;
       --text: #e6edf7;
       --muted: #93a4c3;
       --accent: #38bdf8;
+      --accent-2: #818cf8;
       --good: #34d399;
       --warn: #fbbf24;
       --bad: #f87171;
-      --code-bg: #050810;
+      --code-bg: #04070e;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
       font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top center, #0f1b35 0%, var(--bg) 55%);
+      background:
+        radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.14), transparent 48%),
+        radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.08), transparent 36%),
+        var(--bg);
       color: var(--text);
       line-height: 1.6;
     }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    .container { max-width: 1100px; margin: 0 auto; padding: 0 1.25rem; }
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 1.25rem; }
+
+    /* Subtle cyber grid background */
+    .grid-bg {
+      background-image: linear-gradient(rgba(35, 51, 84, 0.25) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(35, 51, 84, 0.25) 1px, transparent 1px);
+      background-size: 42px 42px;
+      border-bottom: 1px solid var(--border);
+    }
+
     header {
       border-bottom: 1px solid var(--border);
-      background: rgba(7, 11, 20, 0.88);
-      backdrop-filter: blur(10px);
+      background: rgba(5, 9, 18, 0.88);
+      backdrop-filter: blur(12px);
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
     }
     .nav {
       display: flex;
@@ -79,94 +92,164 @@
       gap: 1rem;
     }
     .brand { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.02em; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
-    .brand span { color: var(--accent); }
+    .brand span.hi { color: var(--accent); }
     .ver-pill { font-size: 0.72rem; background: var(--surface-2); border: 1px solid var(--border); padding: 0.12rem 0.48rem; border-radius: 999px; color: var(--good); }
-    .nav-links { display: flex; gap: 1.15rem; flex-wrap: wrap; font-size: 0.92rem; }
-    .hero { padding: 3.5rem 0 2rem; text-align: center; }
+    .nav-links { display: flex; gap: 1.05rem; flex-wrap: wrap; font-size: 0.9rem; align-items: center; }
+    .nav-links a.blog-pill {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .hero { padding: 3.25rem 0 2.75rem; text-align: center; }
     .badge {
-      display: inline-block;
-      padding: 0.28rem 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.28rem 0.85rem;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--surface);
+      background: rgba(13, 21, 38, 0.9);
       color: var(--good);
       font-size: 0.82rem;
       font-weight: 600;
       margin-bottom: 1.1rem;
     }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--good);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
     h1 {
-      font-size: clamp(2rem, 4.4vw, 3.15rem);
-      line-height: 1.15;
+      font-size: clamp(2rem, 4.4vw, 3.2rem);
+      line-height: 1.14;
       margin: 0 auto 0.95rem;
-      max-width: 850px;
-      letter-spacing: -0.02em;
+      max-width: 880px;
+      letter-spacing: -0.025em;
     }
     .lead {
       color: var(--muted);
-      font-size: 1.08rem;
-      max-width: 740px;
-      margin: 0 auto 1.75rem;
+      font-size: 1.07rem;
+      max-width: 760px;
+      margin: 0 auto 1.65rem;
     }
-    .cta-row { display: flex; justify-content: center; gap: 0.8rem; flex-wrap: wrap; }
+    .cta-row { display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
     .btn {
       display: inline-flex;
       align-items: center;
       gap: 0.45rem;
-      padding: 0.7rem 1.2rem;
+      padding: 0.65rem 1.15rem;
       border-radius: 0.55rem;
       font-weight: 600;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
       cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
     }
     .btn.primary { background: var(--accent); color: #04101f; border-color: var(--accent); }
+    .btn.sm { padding: 0.42rem 0.85rem; font-size: 0.82rem; }
     .btn:hover { text-decoration: none; filter: brightness(1.08); }
-    section { padding: 2.2rem 0; }
-    h2 { font-size: 1.55rem; margin: 0 0 0.9rem; letter-spacing: -0.01em; }
-    .sub { color: var(--muted); margin: -0.4rem 0 1.25rem; font-size: 0.95rem; }
+    .btn:active { transform: translateY(1px); }
 
-    /* Interactive Playground */
-    .playground {
+    section { padding: 2.35rem 0; }
+    h2 { font-size: 1.55rem; margin: 0 0 0.7rem; letter-spacing: -0.015em; }
+    .sub { color: var(--muted); margin: 0 0 1.25rem; font-size: 0.95rem; }
+
+    /* Interactive Workbench */
+    .workbench {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 0.85rem;
-      padding: 1.35rem;
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      border-radius: 0.9rem;
+      overflow: hidden;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
     }
-    .input-row { display: flex; gap: 0.65rem; flex-wrap: wrap; }
-    .email-input {
+    .wb-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      padding: 0.7rem 0.9rem;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .wb-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 0.48rem 0.9rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .wb-tab[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+    .wb-panel { padding: 1.35rem; display: none; }
+    .wb-panel.active { display: block; }
+
+    .input-row { display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; }
+    .mono-input, .mono-textarea {
       flex: 1 1 260px;
       background: var(--code-bg);
       border: 1px solid var(--border);
       border-radius: 0.55rem;
-      padding: 0.75rem 1rem;
+      padding: 0.72rem 0.95rem;
       color: var(--text);
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       outline: none;
     }
-    .email-input:focus { border-color: var(--accent); }
+    .mono-textarea { width: 100%; min-height: 76px; resize: vertical; line-height: 1.45; }
+    .mono-input:focus, .mono-textarea:focus { border-color: var(--accent); }
+    .toggle-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.85rem;
+      border-radius: 0.55rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-lbl input { accent-color: var(--accent); cursor: pointer; }
+
     .presets { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.85rem 0 1.15rem; }
     .preset-btn {
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--muted);
       border-radius: 999px;
-      padding: 0.28rem 0.7rem;
-      font-size: 0.8rem;
+      padding: 0.28rem 0.72rem;
+      font-size: 0.79rem;
       cursor: pointer;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .preset-btn:hover { color: var(--accent); border-color: var(--accent); }
+
     .inspect-grid {
       display: grid;
-      grid-template-columns: 220px 1fr;
+      grid-template-columns: 230px 1fr;
       gap: 1.25rem;
       align-items: start;
     }
-    @media (max-width: 760px) { .inspect-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 780px) { .inspect-grid { grid-template-columns: 1fr; } }
     .score-card {
       background: var(--code-bg);
       border: 1px solid var(--border);
@@ -174,13 +257,24 @@
       padding: 1rem;
       text-align: center;
     }
-    .gauge-num { font-size: 2rem; font-weight: 800; }
-    .gauge-label { font-size: 0.82rem; color: var(--muted); }
-    .pill-grid { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.9rem; }
+    .gauge-num { font-size: 2.05rem; font-weight: 800; line-height: 1.1; }
+    .gauge-label { font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; }
+    .conf-badge {
+      display: inline-block;
+      margin-top: 0.6rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    .pill-grid { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.85rem; }
     .pill {
       font-size: 0.78rem;
       font-weight: 600;
-      padding: 0.24rem 0.6rem;
+      padding: 0.22rem 0.58rem;
       border-radius: 0.4rem;
       border: 1px solid var(--border);
       background: var(--surface-2);
@@ -189,57 +283,91 @@
     .pill.ok { color: var(--good); border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.08); }
     .pill.warn { color: var(--warn); border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.08); }
     .pill.bad { color: var(--bad); border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.08); }
-    .findings-list { margin: 0 0 0.9rem; padding-left: 1.15rem; color: var(--muted); font-size: 0.9rem; }
+    .findings-list { margin: 0 0 0.85rem; padding-left: 1.15rem; color: var(--muted); font-size: 0.89rem; }
     .json-box {
       background: var(--code-bg);
       border: 1px solid var(--border);
       border-radius: 0.6rem;
       padding: 0.9rem;
       overflow-x: auto;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
+      max-height: 290px;
     }
-    .caveat { margin-top: 0.8rem; font-size: 0.8rem; color: var(--muted); }
+    .caveat { margin-top: 0.75rem; font-size: 0.8rem; color: var(--muted); }
 
-    /* Benchmark Bar */
+    /* Lab 2: SPF & DMARC Simulator */
+    .lab-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    @media (max-width: 780px) { .lab-cols { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 0.82rem; font-weight: 700; color: var(--accent); margin-bottom: 0.35rem; }
+    .budget-bar {
+      height: 10px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.4rem 0 0.85rem;
+    }
+    .budget-fill { height: 100%; background: var(--good); transition: width 0.2s, background 0.2s; }
+    .action-strip { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+
+    /* Lab 3: Lookalike Table */
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 0.65rem; background: var(--code-bg); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: left; }
+    th, td { padding: 0.58rem 0.8rem; border-bottom: 1px solid rgba(35, 51, 84, 0.55); }
+    th { background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    td code { color: #dbeafe; }
+
+    /* Interactive Scoring Weight Simulator & Benchmark */
+    .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+    @media (max-width: 820px) { .split-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1.2rem;
+    }
+    .card h3 { margin: 0 0 0.45rem; font-size: 1.05rem; color: var(--accent); }
+    .card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .slider-row { display: grid; grid-template-columns: 135px 1fr 52px; gap: 0.6rem; align-items: center; margin: 0.5rem 0; font-size: 0.86rem; }
+    .slider-row input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
     .bench-stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 0.85rem;
       margin-bottom: 1rem;
     }
-    .stat-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 0.7rem;
-      padding: 1rem;
-    }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 0.7rem; padding: 1rem; }
     .stat-val { font-size: 1.55rem; font-weight: 800; color: var(--accent); }
     .stat-lbl { font-size: 0.82rem; color: var(--muted); }
-    .dist-bar {
-      display: flex;
-      height: 14px;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      margin: 0.6rem 0;
-    }
+    .dist-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 0.6rem 0; }
     .dist-legend { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: 0.84rem; color: var(--muted); }
 
-    /* SDK Code Switcher */
-    .tabs {
+    /* Interactive Architecture Map */
+    .arch-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 1rem; align-items: stretch; }
+    @media (max-width: 820px) { .arch-grid { grid-template-columns: 1fr; } }
+    .arch-stack { display: flex; flex-direction: column; gap: 0.55rem; }
+    .arch-layer {
+      text-align: left;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 0.75rem;
-      overflow: hidden;
+      border-radius: 0.65rem;
+      padding: 0.85rem 1rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
     }
-    .tab-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.25rem;
-      padding: 0.6rem 0.75rem;
+    .arch-layer[aria-pressed="true"] {
+      border-color: var(--accent);
       background: var(--surface-2);
-      border-bottom: 1px solid var(--border);
+      box-shadow: inset 3px 0 0 var(--accent);
     }
+    .arch-layer strong { display: block; font-size: 0.95rem; }
+    .arch-layer span { font-size: 0.8rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* SDK Code Switcher */
+    .tabs { background: var(--surface); border: 1px solid var(--border); border-radius: 0.75rem; overflow: hidden; }
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.6rem 0.75rem; background: var(--surface-2); border-bottom: 1px solid var(--border); }
     .tab-btn {
       background: transparent;
       border: 1px solid transparent;
@@ -248,15 +376,11 @@
       border-radius: 0.45rem;
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
-    .tab-btn[aria-selected="true"] {
-      background: var(--surface);
-      color: var(--accent);
-      border-color: var(--border);
-    }
+    .tab-btn[aria-selected="true"] { background: var(--surface); color: var(--accent); border-color: var(--border); }
     .code-wrap { position: relative; background: var(--code-bg); padding: 1.2rem; overflow-x: auto; }
-    pre { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; color: #dbeafe; }
+    pre { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; color: #dbeafe; }
     .copy-btn {
       position: absolute;
       top: 0.75rem;
@@ -269,25 +393,26 @@
       font-size: 0.78rem;
       cursor: pointer;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 1rem;
+
+    /* Engineering Story Callout */
+    .blog-banner {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(129, 140, 248, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 0.85rem;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.2rem;
+      flex-wrap: wrap;
     }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 0.75rem;
-      padding: 1.2rem;
-    }
-    .card h3 { margin: 0 0 0.45rem; font-size: 1.05rem; color: var(--accent); }
-    .card p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+
     footer {
       border-top: 1px solid var(--border);
       margin-top: 3rem;
       padding: 2rem 0;
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
@@ -298,71 +423,226 @@
 <body>
   <header>
     <div class="container nav">
-      <a class="brand" href="https://github.com/meetsoni15/mailsentinel">Mail<span>Sentinel</span> <span class="ver-pill">v0.1.3</span></a>
+      <a class="brand" href="https://github.com/meetsoni15/mailsentinel">Mail<span class="hi">Sentinel</span> <span class="ver-pill">v0.1.3</span></a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#playground">Playground</a>
+        <a href="#workbench">Interactive Labs</a>
+        <a href="#scoring">Scoring Lab</a>
+        <a href="#architecture">Architecture</a>
         <a href="#benchmark">10k Benchmark</a>
         <a href="#quickstart">SDKs</a>
-        <a href="#capabilities">Modules</a>
+        <a class="blog-pill" href="blog.html">Engineering Blog</a>
         <a href="https://pypi.org/project/mailsentinel/">PyPI</a>
         <a href="https://www.npmjs.com/package/@meetsoni15/mailsentinel">npm</a>
-        <a href="https://github.com/meetsoni15/mailsentinel/releases/latest">Releases</a>
         <a href="https://github.com/meetsoni15/mailsentinel">GitHub</a>
       </nav>
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero">
-      <div class="badge">Open-Source · Apache 2.0 · Go Core + 9 Language SDKs</div>
-      <h1>Email Reputation, DNS Posture &amp; Sender Authentication Intelligence</h1>
+  <div class="grid-bg">
+    <section class="hero container">
+      <div class="badge"><span class="pulse-dot"></span> Open-Source · Apache 2.0 · Go Core + C ABI + 9 Language SDKs</div>
+      <h1>Email Reputation, Live DNS Posture &amp; Spoofing Intelligence — In-Process</h1>
       <p class="lead">
-        <strong>MailSentinel</strong> (Mail Sentinel) evaluates email addresses, SPF, DKIM, DMARC, BIMI, MTA-STS, TLS-RPT, RDAP registration, and IP DNSBL reputation with explainable 0–100 scoring, evidence, confidence levels, and zero intrusive SMTP probing.
+        <strong>MailSentinel</strong> evaluates email syntax, homoglyphs, disposable domains, SPF lookup budgets, DKIM keys, DMARC policies, RDAP age, and IP DNSBLs at <strong>71,640+ emails/sec</strong> — with explainable 0–100 scoring and zero intrusive SMTP probing.
       </p>
       <div class="cta-row">
-        <a class="btn primary" href="https://github.com/meetsoni15/mailsentinel">View on GitHub</a>
-        <a class="btn" href="https://pypi.org/project/mailsentinel/">PyPI (Python)</a>
-        <a class="btn" href="https://www.npmjs.com/package/@meetsoni15/mailsentinel">npm (Node/TS)</a>
+        <a class="btn primary" href="#workbench">Try Interactive Labs ↓</a>
+        <a class="btn" href="blog.html">Read the End-to-End Engineering Deep Dive →</a>
+        <a class="btn" href="https://github.com/meetsoni15/mailsentinel">GitHub</a>
         <a class="btn" href="https://github.com/meetsoni15/mailsentinel/releases/latest">Release v0.1.3</a>
       </div>
     </section>
+  </div>
 
-    <section id="playground">
-      <h2>Live Email Inspector Playground</h2>
-      <p class="sub">Test syntax, disposable domains, role prefixes, free webmail, plus-tags, Unicode homoglyphs, and typo similarity instantly in your browser.</p>
-      <div class="playground">
-        <div class="input-row">
-          <input id="email-input" class="email-input" type="text" value="login@gmaіl.com" aria-label="Email address to inspect" placeholder="Enter an email address (e.g. temp@mailinator.com)" />
-          <button id="inspect-btn" class="btn primary" type="button">Inspect Email</button>
+  <main class="container">
+    <!-- INTERACTIVE MULTI-LAB WORKBENCH -->
+    <section id="workbench">
+      <h2>Interactive Security Intelligence Workbench</h2>
+      <p class="sub">Switch between three real browser labs: live email + Cloudflare DoH DNS inspection, interactive SPF/DMARC remediation, and brand lookalike mutation generation.</p>
+
+      <div class="workbench">
+        <div class="wb-nav" role="tablist" aria-label="Security workbench tabs">
+          <button class="wb-tab" role="tab" aria-selected="true" data-wb="email">1. Email &amp; Live DNS Inspector</button>
+          <button class="wb-tab" role="tab" aria-selected="false" data-wb="auth">2. SPF / DMARC Remediation Lab</button>
+          <button class="wb-tab" role="tab" aria-selected="false" data-wb="lookalike">3. Lookalike Threat Generator</button>
         </div>
-        <div class="presets" aria-label="Sample email presets">
-          <button class="preset-btn" type="button" data-email="alice.smith@acme.example.com">alice.smith@acme.example.com</button>
-          <button class="preset-btn" type="button" data-email="temp@mailinator.com">temp@mailinator.com</button>
-          <button class="preset-btn" type="button" data-email="security@company.com">security@company.com</button>
-          <button class="preset-btn" type="button" data-email="dev+ci@gmail.com">dev+ci@gmail.com</button>
-          <button class="preset-btn" type="button" data-email="billing@gmai1.com">billing@gmai1.com</button>
-          <button class="preset-btn" type="button" data-email="login@gmaіl.com">login@gmaіl.com (Cyrillic і)</button>
-          <button class="preset-btn" type="button" data-email="bad..dots@example.com">bad..dots@example.com</button>
-        </div>
-        <div class="inspect-grid">
-          <div class="score-card">
-            <svg width="110" height="110" viewBox="0 0 120 120" aria-hidden="true">
-              <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="10"></circle>
-              <circle id="gauge-arc" cx="60" cy="60" r="50" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="0" transform="rotate(-90 60 60)"></circle>
-            </svg>
-            <div id="gauge-num" class="gauge-num">75</div>
-            <div class="gauge-label">Client-Side Quality Score / 100</div>
+
+        <!-- TAB 1: EMAIL & LIVE DNS (Cloudflare DoH) -->
+        <div class="wb-panel active" id="panel-email">
+          <div class="input-row">
+            <input id="email-input" class="mono-input" type="text" value="login@gmaіl.com" aria-label="Email address to inspect" placeholder="Enter any email (e.g. security@cloudflare.com)" />
+            <label class="toggle-lbl" title="Queries Cloudflare public DNS-over-HTTPS (cloudflare-dns.com/dns-query) for live MX, SPF, and DMARC records">
+              <input type="checkbox" id="live-doh-toggle" />
+              Live DNS (Cloudflare DoH)
+            </label>
+            <button id="inspect-btn" class="btn primary" type="button">Inspect</button>
           </div>
-          <div>
-            <div id="pill-grid" class="pill-grid"></div>
-            <ul id="findings-list" class="findings-list"></ul>
-            <pre class="json-box"><code id="inspect-json"></code></pre>
+
+          <div class="presets" aria-label="Sample email presets">
+            <button class="preset-btn" type="button" data-email="login@gmaіl.com">login@gmaіl.com (Cyrillic і)</button>
+            <button class="preset-btn" type="button" data-email="temp@mailinator.com">temp@mailinator.com</button>
+            <button class="preset-btn" type="button" data-email="security@cloudflare.com">security@cloudflare.com</button>
+            <button class="preset-btn" type="button" data-email="dev+ci@gmail.com">dev+ci@gmail.com</button>
+            <button class="preset-btn" type="button" data-email="billing@gmai1.com">billing@gmai1.com</button>
+            <button class="preset-btn" type="button" data-email="bad..dots@example.com">bad..dots@example.com</button>
+          </div>
+
+          <div class="inspect-grid">
+            <div class="score-card">
+              <svg width="116" height="116" viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="10"></circle>
+                <circle id="gauge-arc" cx="60" cy="60" r="50" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="0" transform="rotate(-90 60 60)"></circle>
+              </svg>
+              <div id="gauge-num" class="gauge-num">75</div>
+              <div class="gauge-label">Combined Score / 100</div>
+              <div id="conf-badge" class="conf-badge">Confidence: 0.72</div>
+            </div>
+            <div>
+              <div id="pill-grid" class="pill-grid"></div>
+              <ul id="findings-list" class="findings-list"></ul>
+              <pre class="json-box"><code id="inspect-json"></code></pre>
+            </div>
+          </div>
+          <p class="caveat" id="doh-status">
+            Structural &amp; homoglyph checks run 100% locally in-browser. Enable <strong>Live DNS (Cloudflare DoH)</strong> to resolve real MX, SPF, and <code>_dmarc</code> TXT records via <code>cloudflare-dns.com/dns-query</code>; full DKIM selector, RDAP, and IP DNSBL checks run natively in the Go/SDK engine.
+          </p>
+        </div>
+
+        <!-- TAB 2: SPF & DMARC REMEDIATION LAB -->
+        <div class="wb-panel" id="panel-auth">
+          <div class="presets" aria-label="Authentication posture presets">
+            <button class="preset-btn auth-preset" type="button" data-spf="v=spf1 a mx include:_spf.google.com include:spf.protection.outlook.com include:servers.mcsv.net include:sendgrid.net include:mailgun.org include:amazonses.com include:_spf.salesforce.com include:spf.mandrillapp.com include:mail.zendesk.com +all" data-dmarc="v=DMARC1; p=none; pct=100; adkim=r; aspf=r">Broken Enterprise (+all &amp; >10 lookups)</button>
+            <button class="preset-btn auth-preset" type="button" data-spf="v=spf1 include:_spf.google.com ~all" data-dmarc="v=DMARC1; p=quarantine; pct=25; rua=mailto:dmarc@example.com">Partial Rollout (~all &amp; p=quarantine 25%)</button>
+            <button class="preset-btn auth-preset" type="button" data-spf="v=spf1 include:_spf.google.com -all" data-dmarc="v=DMARC1; p=reject; sp=reject; pct=100; adkim=s; aspf=s; rua=mailto:dmarc@example.com">Hardened Financial Posture (Strict Reject)</button>
+          </div>
+
+          <div class="lab-cols">
+            <div>
+              <label class="field-lbl" for="spf-input">SPF Record (TXT at apex)</label>
+              <textarea id="spf-input" class="mono-textarea">v=spf1 a mx include:_spf.google.com include:spf.protection.outlook.com include:servers.mcsv.net include:sendgrid.net include:mailgun.org include:amazonses.com include:_spf.salesforce.com include:spf.mandrillapp.com include:mail.zendesk.com +all</textarea>
+            </div>
+            <div>
+              <label class="field-lbl" for="dmarc-input">DMARC Record (TXT at _dmarc.domain)</label>
+              <textarea id="dmarc-input" class="mono-textarea">v=DMARC1; p=none; pct=100; adkim=r; aspf=r</textarea>
+            </div>
+          </div>
+
+          <div class="action-strip">
+            <button id="fix-spf-all" class="btn sm" type="button">Harden SPF (`+all` → `-all`)</button>
+            <button id="fix-dmarc-reject" class="btn sm" type="button">Enforce DMARC (`p=reject` + Strict Alignment)</button>
+            <button id="fix-dmarc-rua" class="btn sm" type="button">Add `rua=` Aggregate Reporting</button>
+          </div>
+
+          <div class="inspect-grid">
+            <div class="score-card">
+              <div id="auth-score-num" class="gauge-num" style="color: var(--bad);">35</div>
+              <div class="gauge-label">Authentication Posture / 100</div>
+              <div id="spf-lookup-lbl" class="conf-badge">SPF Lookups: 11 / 10</div>
+              <div class="budget-bar" aria-label="RFC 7208 SPF lookup budget">
+                <div id="spf-budget-fill" class="budget-fill" style="width: 100%;"></div>
+              </div>
+            </div>
+            <div>
+              <div id="auth-pills" class="pill-grid"></div>
+              <ul id="auth-findings" class="findings-list"></ul>
+            </div>
           </div>
         </div>
-        <p class="caveat">Client-side structural &amp; heuristic preview. Live DNS/MX, SPF, DKIM, DMARC, RDAP, and DNSBL checks execute in-process in the Go/Python/Node/Rust/Java SDKs, CLI, or self-hosted API.</p>
+
+        <!-- TAB 3: LOOKALIKE & HOMOGLYPH THREAT GENERATOR -->
+        <div class="wb-panel" id="panel-lookalike">
+          <div class="input-row" style="margin-bottom: 1rem;">
+            <input id="brand-input" class="mono-input" type="text" value="meetsoni.me" aria-label="Brand domain to permute" placeholder="Enter your domain (e.g. stripe.com)" />
+            <button class="preset-btn brand-preset" type="button" data-domain="meetsoni.me">meetsoni.me</button>
+            <button class="preset-btn brand-preset" type="button" data-domain="stripe.com">stripe.com</button>
+            <button class="preset-btn brand-preset" type="button" data-domain="cloudflare.com">cloudflare.com</button>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Candidate Lookalike</th>
+                  <th>Technique</th>
+                  <th>Edit Distance</th>
+                  <th>Risk Signal</th>
+                </tr>
+              </thead>
+              <tbody id="lookalike-tbody"></tbody>
+            </table>
+          </div>
+          <p class="caveat">Mirrors <code>internal/intelligence/lookalike</code> permutations. In Go/Worker mode, MailSentinel checks RDAP creation dates and MX/NS activation on generated candidates.</p>
+        </div>
       </div>
     </section>
 
+    <!-- INTERACTIVE SCORING & NON-PENALIZATION LAB -->
+    <section id="scoring">
+      <h2>Explainable Scoring Engine Simulator</h2>
+      <p class="sub">Adjust MailSentinel's category weights and toggle unreachable providers to see how non-punitive confidence scaling works (`100 = lowest observed risk`).</p>
+      <div class="split-2">
+        <div class="card">
+          <h3>Live Weight &amp; Missing-Data Controls</h3>
+          <div class="presets" style="margin: 0.5rem 0 0.85rem;">
+            <button class="preset-btn weight-preset" type="button" data-w="20,20,20,25,15">Balanced Default</button>
+            <button class="preset-btn weight-preset" type="button" data-w="10,20,15,45,10">Strict Auth Compliance</button>
+            <button class="preset-btn weight-preset" type="button" data-w="40,15,15,15,15">Anti-Fraud Signups</button>
+          </div>
+          <div class="slider-row"><span>Email Quality (92)</span><input type="range" id="w-email" min="0" max="60" value="20" /><strong id="wv-email">20%</strong></div>
+          <div class="slider-row"><span>Domain Security (88)</span><input type="range" id="w-domain" min="0" max="60" value="20" /><strong id="wv-domain">20%</strong></div>
+          <div class="slider-row"><span>Sender IP (84)</span><input type="range" id="w-ip" min="0" max="60" value="20" /><strong id="wv-ip">20%</strong></div>
+          <div class="slider-row"><span>Email Auth (60)</span><input type="range" id="w-auth" min="0" max="60" value="25" /><strong id="wv-auth">25%</strong></div>
+          <div class="slider-row"><span>Threat Intel (95)</span><input type="range" id="w-threat" min="0" max="60" value="15" /><strong id="wv-threat">15%</strong></div>
+          <div style="margin-top: 0.8rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <label class="toggle-lbl"><input type="checkbox" id="drop-ip" /> Simulate IP DNSBL Timeout</label>
+            <label class="toggle-lbl"><input type="checkbox" id="drop-threat" /> Simulate Threat Provider Rate-Limit</label>
+          </div>
+        </div>
+        <div class="card" style="display:flex; flex-direction:column; justify-content:center;">
+          <h3>Resulting Assessment</h3>
+          <div style="display:flex; align-items:baseline; gap:1rem; margin: 0.4rem 0 0.8rem;">
+            <span id="sim-overall" style="font-size: 3rem; font-weight: 800; color: var(--good);">82</span>
+            <span style="color: var(--muted);">/ 100 · Confidence: <strong id="sim-conf" style="color: var(--accent);">1.00</strong></span>
+          </div>
+          <p id="sim-explain" style="margin-bottom: 0.75rem;"></p>
+          <p style="font-size: 0.82rem; color: var(--muted);">
+            Notice how unavailable sources are excluded from the weighted denominator instead of dragging the security score to 0 — preventing false positives during upstream outages.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE ARCHITECTURE EXPLORER -->
+    <section id="architecture">
+      <h2>Interactive Architecture Explorer</h2>
+      <p class="sub">Click any layer in the MailSentinel stack to inspect its packages, security boundaries, and interfaces.</p>
+      <div class="arch-grid">
+        <div class="arch-stack">
+          <button class="arch-layer" type="button" aria-pressed="true" data-layer="delivery">
+            <strong>1. Delivery Surfaces</strong>
+            <span>cmd/cli · cmd/api (Chi + HTMX) · cmd/worker · cmd/cshared</span>
+          </button>
+          <button class="arch-layer" type="button" aria-pressed="false" data-layer="services">
+            <strong>2. Application &amp; Security Services</strong>
+            <span>internal/auth · internal/monitoring · internal/dmarc · internal/notifications</span>
+          </button>
+          <button class="arch-layer" type="button" aria-pressed="false" data-layer="storage">
+            <strong>3. Persistence &amp; Caching Adapters</strong>
+            <span>internal/storage/postgres (pgx/v5) · memory · adapters/cache/redis</span>
+          </button>
+          <button class="arch-layer" type="button" aria-pressed="false" data-layer="core">
+            <strong>4. Standalone Core Engine (Zero DB Dependency)</strong>
+            <span>pkg/mailsentinel · adapters/rdap · adapters/reputation</span>
+          </button>
+        </div>
+        <div class="card" id="arch-detail">
+          <h3 id="arch-title">Delivery Surfaces</h3>
+          <p id="arch-desc" style="margin-bottom: 0.85rem;"></p>
+          <div id="arch-tags" class="pill-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10K BENCHMARK -->
     <section id="benchmark">
       <h2>10,000-Email Reproducible Benchmark</h2>
       <p class="sub">Measured on <code>examples/benchmark/emails_10k.txt</code> using 8 concurrent Go <code>Scanner</code> workers (deterministic offline DNS stub).</p>
@@ -383,13 +663,15 @@
           <span><strong style="color:var(--good)">80–100:</strong> 7,250 (72.5%)</span>
           <span><strong style="color:var(--warn)">50–79:</strong> 1,750 (17.5%)</span>
           <span><strong style="color:var(--bad)">0–49:</strong> 1,000 (10.0%)</span>
-          <span><a href="https://github.com/meetsoni15/mailsentinel/blob/main/examples/benchmark/results_10k.csv">View 10k CSV results →</a></span>
+          <span><a href="https://github.com/meetsoni15/mailsentinel/blob/main/examples/benchmark/results_10k.csv">Inspect all 10k CSV rows →</a></span>
         </div>
       </div>
     </section>
 
+    <!-- PLUG & PLAY 9 LANGUAGES -->
     <section id="quickstart">
       <h2>Plug-and-Play Across 9 Languages</h2>
+      <p class="sub">One Go core compiled to native shared libraries (`libmailsentinel`) powers standalone Go plus 8 FFI SDKs without starting PostgreSQL or an API server.</p>
       <div class="tabs">
         <div class="tab-bar" role="tablist" aria-label="SDK quickstart">
           <button class="tab-btn" role="tab" aria-selected="true" data-lang="go">Go</button>
@@ -411,39 +693,44 @@
       </div>
     </section>
 
-    <section id="capabilities">
-      <h2>Core Intelligence Modules</h2>
-      <div class="grid">
-        <article class="card">
-          <h3>Email Intelligence</h3>
-          <p>RFC syntax checks, Unicode NFC &amp; IDNA normalization, disposable/free/role classification, homoglyph &amp; Damerau-Levenshtein lookalike analysis.</p>
-        </article>
-        <article class="card">
-          <h3>SPF · DKIM · DMARC</h3>
-          <p>Recursive SPF include &amp; 10-lookup validation, selector DKIM key length &amp; algorithm checks, DMARC policy alignment, BIMI, MTA-STS, and TLS-RPT.</p>
-        </article>
-        <article class="card">
-          <h3>IP &amp; RDAP Reputation</h3>
-          <p>rDNS, FCrDNS, concurrent DNSBL checks, SSRF-safe IANA RDAP lookups, and circuit-broken AbuseIPDB, VirusTotal, Safe Browsing, URLhaus, and OpenPhish adapters.</p>
-        </article>
-        <article class="card">
-          <h3>Monitoring &amp; DMARC XML</h3>
-          <p>Background drift worker hashing canonical DNS snapshots, SSRF-safe HMAC webhooks/Slack/SMTP alerts, and XXE-safe RFC 7489 DMARC aggregate XML report analytics.</p>
-        </article>
+    <!-- ENGINEERING BLOG CALLOUT -->
+    <section>
+      <div class="blog-banner">
+        <div>
+          <h2 style="margin-bottom: 0.35rem;">How We Built MailSentinel: End-to-End Architecture Story</h2>
+          <p style="margin: 0; color: var(--muted); max-width: 700px;">
+            Read the full engineering deep dive: recursive SPF lookup counting, C-shared FFI packaging across 9 languages, SSRF connect-time dialers, XXE-safe DMARC parsing, and benchmarking 10,000 emails in 139 ms.
+          </p>
+        </div>
+        <a class="btn primary" href="blog.html">Read the Full Article →</a>
       </div>
     </section>
   </main>
 
   <footer class="container">
     <span>MailSentinel — Email Reputation &amp; Security Intelligence Platform</span>
-    <span><a href="https://github.com/meetsoni15/mailsentinel">github.com/meetsoni15/mailsentinel</a> · <a href="https://mailsentinel.meetsoni.me">mailsentinel.meetsoni.me</a> · Apache 2.0</span>
+    <span><a href="https://github.com/meetsoni15/mailsentinel">github.com/meetsoni15/mailsentinel</a> · <a href="blog.html">Engineering Blog</a> · <a href="https://mailsentinel.meetsoni.me">mailsentinel.meetsoni.me</a> · Apache 2.0</span>
   </footer>
 
   <script>
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // Workbench Tabs
+    document.querySelectorAll(".wb-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.wb;
+        document.querySelectorAll(".wb-tab").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+        document.querySelectorAll(".wb-panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + id));
+      });
+    });
+
+    // ---------------- LAB 1: EMAIL & LIVE CLOUDFLARE DoH INSPECTOR ----------------
     const DISPOSABLE = new Set(["mailinator.com","guerrillamail.com","yopmail.com","10minutemail.com","tempmail.com","trashmail.com","maildrop.cc","throwawaymail.com","sharklasers.com","getnada.com"]);
     const FREE_PROVIDERS = new Set(["gmail.com","outlook.com","hotmail.com","yahoo.com","proton.me","icloud.com","live.com"]);
     const ROLE_PREFIXES = new Set(["admin","support","info","billing","security","sales","noreply","no-reply","postmaster","abuse","hostmaster","contact","help"]);
-    const BRAND_DOMAINS = ["gmail.com","outlook.com","yahoo.com","icloud.com","microsoft.com","paypal.com","apple.com","amazon.com","google.com"];
+    const BRAND_DOMAINS = ["gmail.com","outlook.com","yahoo.com","icloud.com","microsoft.com","paypal.com","apple.com","amazon.com","google.com","cloudflare.com","stripe.com"];
     const HOMOGLYPHS = {"\u0430":"a","\u0435":"e","\u043e":"o","\u0440":"p","\u0441":"c","\u0445":"x","\u0456":"i","\u0443":"y","\u0455":"s","\u0458":"j"};
 
     function damerau(a, b) {
@@ -463,13 +750,13 @@
       return dp[m][n];
     }
 
-    function inspectEmail(raw) {
+    function inspectLocalEmail(raw) {
       const email = raw.trim();
       const parts = email.split("@");
       const findings = [];
       let syntaxValid = parts.length === 2 && parts[0].length > 0 && parts[0].length <= 64 && parts[1].length >= 3 && parts[1].length <= 253 && !/\s/.test(email);
-      let local = parts[0] || "";
-      let domain = (parts[1] || "").toLowerCase();
+      const local = parts[0] || "";
+      const domain = (parts[1] || "").toLowerCase();
 
       if (syntaxValid) {
         if (local.startsWith(".") || local.endsWith(".") || local.includes("..")) syntaxValid = false;
@@ -478,23 +765,9 @@
           syntaxValid = false;
         }
       }
-
       if (!syntaxValid) {
-        findings.push("High: Failed RFC email syntax checks");
-        return {
-          email,
-          syntax_valid: false,
-          local_part: local,
-          domain,
-          is_disposable: false,
-          is_role_based: false,
-          is_free_provider: false,
-          has_plus_address: false,
-          homoglyphs: [],
-          similar_domains: [],
-          score: 0,
-          findings
-        };
+        findings.push("High: Failed RFC email syntax validation");
+        return { email, syntax_valid: false, local_part: local, domain, is_disposable: false, is_role_based: false, is_free_provider: false, has_plus_address: false, homoglyphs: [], similar_domains: [], score: 0, confidence: 1.0, findings };
       }
 
       const plusIdx = local.indexOf("+");
@@ -505,7 +778,6 @@
       const isDisposable = DISPOSABLE.has(domain);
       const isFree = FREE_PROVIDERS.has(domain);
       const isIDN = /[^\x00-\x7f]/.test(domain) || domain.startsWith("xn--");
-
       const homoglyphs = [];
       for (const ch of domain) {
         if (HOMOGLYPHS[ch]) homoglyphs.push({ original: ch, lookalike: HOMOGLYPHS[ch] });
@@ -513,21 +785,19 @@
       const similar = [];
       if (!isFree && homoglyphs.length === 0) {
         for (const brand of BRAND_DOMAINS) {
-          if (domain !== brand && damerau(domain, brand) <= 2) {
-            similar.push({ target: brand, distance: damerau(domain, brand) });
-          }
+          const d = damerau(domain, brand);
+          if (domain !== brand && d <= 2) similar.push({ target: brand, distance: d });
         }
       }
 
       let score = 100;
       if (isDisposable) { score -= 40; findings.push("High: Known disposable email provider"); }
-      if (homoglyphs.length > 0) { score -= 25; findings.push(`High: ${homoglyphs.length} Unicode homoglyph lookalike character(s) detected`); }
-      if (similar.length > 0) { score -= 10; findings.push(`Medium: Domain resembles ${similar[0].target}`); }
+      if (homoglyphs.length > 0) { score -= 25; findings.push(`High: ${homoglyphs.length} Unicode homoglyph lookalike character(s)`); }
+      if (similar.length > 0) { score -= 10; findings.push(`Medium: Domain closely resembles ${similar[0].target}`); }
       if (isRole) findings.push(`Info: Role-based prefix '${baseLocal}'`);
       if (hasPlus) findings.push(`Info: Plus-address tag '+${plusTag}'`);
       if (isFree) findings.push("Info: Public webmail provider");
-      if (findings.length === 0) findings.push("Pass: Clean structural & heuristic profile");
-      score = Math.max(0, Math.min(100, score));
+      if (findings.length === 0) findings.push("Pass: Clean structural profile");
 
       return {
         email,
@@ -542,43 +812,90 @@
         is_idn: isIDN,
         homoglyphs,
         similar_domains: similar,
-        score,
+        score: Math.max(0, Math.min(100, score)),
+        confidence: 0.72,
         findings
       };
     }
 
-    const emailInput = document.getElementById("email-input");
-    const gaugeArc = document.getElementById("gauge-arc");
-    const gaugeNum = document.getElementById("gauge-num");
-    const pillGrid = document.getElementById("pill-grid");
-    const findingsList = document.getElementById("findings-list");
-    const inspectJson = document.getElementById("inspect-json");
+    async function queryDoH(name, type) {
+      const url = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`;
+      const resp = await fetch(url, { headers: { Accept: "application/dns-json" } });
+      if (!resp.ok) throw new Error(`DoH HTTP ${resp.status}`);
+      return resp.json();
+    }
 
-    function renderInspection() {
-      const res = inspectEmail(emailInput.value);
+    const emailInput = document.getElementById("email-input");
+    const liveDohToggle = document.getElementById("live-doh-toggle");
+    const dohStatus = document.getElementById("doh-status");
+    let inspectRunId = 0;
+
+    async function renderInspection() {
+      const runId = ++inspectRunId;
+      const res = inspectLocalEmail(emailInput.value);
+
+      if (res.syntax_valid && liveDohToggle.checked && !/[^\x00-\x7f]/.test(res.domain)) {
+        dohStatus.textContent = `Querying Cloudflare DoH for ${res.domain} (MX, TXT, _dmarc)...`;
+        try {
+          const [mxData, txtData, dmarcData] = await Promise.all([
+            queryDoH(res.domain, "MX"),
+            queryDoH(res.domain, "TXT"),
+            queryDoH("_dmarc." + res.domain, "TXT")
+          ]);
+          if (runId !== inspectRunId) return;
+          const mx = (mxData.Answer || []).filter((a) => a.type === 15).map((a) => a.data);
+          const txts = (txtData.Answer || []).filter((a) => a.type === 16).map((a) => a.data.replace(/^"|"$/g, "").replace(/"\s+"/g, ""));
+          const spf = txts.find((t) => t.toLowerCase().startsWith("v=spf1")) || null;
+          const dmarcTxts = (dmarcData.Answer || []).filter((a) => a.type === 16).map((a) => a.data.replace(/^"|"$/g, "").replace(/"\s+"/g, ""));
+          const dmarc = dmarcTxts.find((t) => t.toLowerCase().startsWith("v=dmarc1")) || null;
+
+          res.dns = { has_mx: mx.length > 0, mx_count: mx.length, mx_records: mx.slice(0, 4), spf_record: spf, dmarc_record: dmarc };
+          res.confidence = 0.92;
+          if (mx.length === 0) { res.score = Math.max(0, res.score - 20); res.findings.push("High: No MX records published for domain"); }
+          if (!spf) { res.score = Math.max(0, res.score - 10); res.findings.push("Medium: No SPF v=spf1 record found"); }
+          else if (spf.includes("+all")) { res.score = Math.max(0, res.score - 25); res.findings.push("Critical: SPF uses '+all' allowing any sender"); }
+          if (!dmarc) { res.score = Math.max(0, res.score - 10); res.findings.push("Medium: No DMARC record at _dmarc." + res.domain); }
+          else if (dmarc.toLowerCase().includes("p=none")) { res.score = Math.max(0, res.score - 5); res.findings.push("Low: DMARC is monitor-only (p=none)"); }
+          dohStatus.textContent = `Live Cloudflare DoH verified ${res.domain}: ${mx.length} MX, ${spf ? "SPF present" : "no SPF"}, ${dmarc ? "DMARC present" : "no DMARC"}.`;
+        } catch (err) {
+          if (runId !== inspectRunId) return;
+          res.confidence = 0.50;
+          res.findings.push("Info: Live DoH lookup unavailable (" + err.message + ") — score unpenalized");
+          dohStatus.textContent = "Live DoH unreachable from browser; lowered confidence instead of penalizing score.";
+        }
+      } else if (res.syntax_valid && liveDohToggle.checked) {
+        res.findings.push("Info: Convert IDN Unicode domain to Punycode before live DNS queries (handled automatically in Go/SDKs).");
+      }
+
       const color = res.score >= 80 ? "#34d399" : res.score >= 50 ? "#fbbf24" : "#f87171";
-      gaugeArc.style.stroke = color;
-      gaugeArc.style.strokeDashoffset = String(314 - (314 * res.score) / 100);
+      document.getElementById("gauge-arc").style.stroke = color;
+      document.getElementById("gauge-arc").style.strokeDashoffset = String(314 - (314 * res.score) / 100);
+      const gaugeNum = document.getElementById("gauge-num");
       gaugeNum.style.color = color;
       gaugeNum.textContent = String(res.score);
+      document.getElementById("conf-badge").textContent = "Confidence: " + res.confidence.toFixed(2);
 
       const pills = [
         { label: res.syntax_valid ? "Syntax: Valid" : "Syntax: Invalid", cls: res.syntax_valid ? "ok" : "bad" },
         { label: `Disposable: ${res.is_disposable}`, cls: res.is_disposable ? "bad" : "ok" },
         { label: `Role: ${res.is_role_based}`, cls: res.is_role_based ? "warn" : "" },
-        { label: `Free: ${res.is_free_provider}`, cls: res.is_free_provider ? "warn" : "" },
-        { label: `Plus Tag: ${res.has_plus_address}`, cls: "" },
         { label: `Homoglyphs: ${res.homoglyphs.length}`, cls: res.homoglyphs.length ? "bad" : "ok" },
         { label: `Typo Lookalike: ${res.similar_domains.length}`, cls: res.similar_domains.length ? "warn" : "ok" }
       ];
-      pillGrid.innerHTML = pills.map((p) => `<span class="pill ${p.cls}">${p.label}</span>`).join("");
-      findingsList.innerHTML = res.findings.map((f) => `<li>${f}</li>`).join("");
-      inspectJson.textContent = JSON.stringify(res, null, 2);
+      if (res.dns) {
+        pills.push({ label: `MX: ${res.dns.mx_count}`, cls: res.dns.has_mx ? "ok" : "bad" });
+        pills.push({ label: res.dns.spf_record ? "SPF: Found" : "SPF: Missing", cls: res.dns.spf_record ? "ok" : "warn" });
+        pills.push({ label: res.dns.dmarc_record ? "DMARC: Found" : "DMARC: Missing", cls: res.dns.dmarc_record ? "ok" : "warn" });
+      }
+      document.getElementById("pill-grid").innerHTML = pills.map((p) => `<span class="pill ${p.cls}">${esc(p.label)}</span>`).join("");
+      document.getElementById("findings-list").innerHTML = res.findings.map((f) => `<li>${esc(f)}</li>`).join("");
+      document.getElementById("inspect-json").textContent = JSON.stringify(res, null, 2);
     }
 
     emailInput.addEventListener("input", renderInspection);
+    liveDohToggle.addEventListener("change", renderInspection);
     document.getElementById("inspect-btn").addEventListener("click", renderInspection);
-    document.querySelectorAll(".preset-btn").forEach((btn) => {
+    document.querySelectorAll(".preset-btn[data-email]").forEach((btn) => {
       btn.addEventListener("click", () => {
         emailInput.value = btn.dataset.email;
         renderInspection();
@@ -586,6 +903,242 @@
     });
     renderInspection();
 
+    // ---------------- LAB 2: SPF & DMARC REMEDIATION SIMULATOR ----------------
+    const spfInput = document.getElementById("spf-input");
+    const dmarcInput = document.getElementById("dmarc-input");
+
+    function analyzeAuthLab() {
+      const spf = spfInput.value.trim();
+      const dmarc = dmarcInput.value.trim();
+      const findings = [];
+      let score = 100;
+      let lookups = 0;
+
+      if (!spf.toLowerCase().startsWith("v=spf1")) {
+        score -= 35;
+        findings.push("High: Missing or invalid v=spf1 prefix");
+      } else {
+        const tokens = spf.split(/\s+/).slice(1);
+        let hasPtr = false;
+        let allQual = "none";
+        for (const t of tokens) {
+          const lt = t.toLowerCase();
+          if (/^[+\-~?]?(include:|exists:|redirect=)/.test(lt) || /^[+\-~]?(a|mx|ptr)([:/].*)?$/.test(lt)) lookups++;
+          if (/^[+\-~]?ptr/.test(lt)) hasPtr = true;
+          if (/^([+\-~?])?all$/.test(lt)) allQual = lt.length === 4 ? lt[0] : "+";
+        }
+        if (lookups > 10) { score -= 25; findings.push(`High: SPF requires ${lookups} DNS lookups — exceeds RFC 7208 limit of 10 (PermError)`); }
+        if (hasPtr) { score -= 10; findings.push("Medium: Deprecated 'ptr' mechanism in SPF"); }
+        if (allQual === "+") { score -= 35; findings.push("Critical: SPF ends with '+all' — permits any IP on the Internet to spoof your domain"); }
+        else if (allQual === "?") { score -= 15; findings.push("Medium: Neutral '?all' qualifier provides weak enforcement"); }
+        else if (allQual === "~") { score -= 5; findings.push("Low: Softfail '~all' recommends moving to '-all' after audit"); }
+        else if (allQual === "none") { score -= 10; findings.push("Medium: Missing terminal 'all' mechanism"); }
+      }
+
+      const dmLower = dmarc.toLowerCase();
+      if (!dmLower.startsWith("v=dmarc1")) {
+        score -= 35;
+        findings.push("High: Missing v=DMARC1 record");
+      } else {
+        const policy = (dmLower.match(/\bp=(none|quarantine|reject)\b/) || [])[1] || "missing";
+        const pct = Number((dmLower.match(/\bpct=(\d+)/) || [])[1] || 100);
+        const adkim = (dmLower.match(/\badkim=([rs])/) || [])[1] || "r";
+        const aspf = (dmLower.match(/\baspf=([rs])/) || [])[1] || "r";
+        if (policy === "none") { score -= 20; findings.push("Medium: DMARC p=none only monitors; does not block spoofed mail"); }
+        else if (policy === "quarantine") { score -= 8; findings.push("Low: DMARC p=quarantine flags mail as spam; upgrade to p=reject when ready"); }
+        if (pct < 100) { score -= 5; findings.push(`Low: DMARC applies to only pct=${pct}% of failing messages`); }
+        if (!dmLower.includes("rua=")) { score -= 10; findings.push("Medium: Missing rua= tag — no aggregate failure visibility"); }
+        if (policy === "reject" && adkim === "r" && aspf === "r") {
+          findings.push("Info: Consider strict alignment (adkim=s; aspf=s) for high-security domains");
+        }
+      }
+
+      if (findings.length === 0) findings.push("Pass: Hardened SPF & strict DMARC enforcement posture");
+      score = Math.max(0, Math.min(100, score));
+      const color = score >= 80 ? "#34d399" : score >= 50 ? "#fbbf24" : "#f87171";
+
+      const numEl = document.getElementById("auth-score-num");
+      numEl.textContent = String(score);
+      numEl.style.color = color;
+      document.getElementById("spf-lookup-lbl").textContent = `SPF Lookups: ${lookups} / 10`;
+      const fill = document.getElementById("spf-budget-fill");
+      fill.style.width = Math.min(100, (lookups / 10) * 100) + "%";
+      fill.style.background = lookups > 10 ? "#f87171" : lookups >= 8 ? "#fbbf24" : "#34d399";
+
+      const apills = [
+        { label: `Lookups: ${lookups}/10`, cls: lookups > 10 ? "bad" : lookups >= 8 ? "warn" : "ok" },
+        { label: spf.includes("-all") ? "SPF: -all" : spf.includes("~all") ? "SPF: ~all" : "SPF: Weak all", cls: spf.includes("-all") ? "ok" : "bad" },
+        { label: dmLower.includes("p=reject") ? "DMARC: p=reject" : dmLower.includes("p=quarantine") ? "DMARC: p=quarantine" : "DMARC: p=none", cls: dmLower.includes("p=reject") ? "ok" : "warn" },
+        { label: dmLower.includes("rua=") ? "Aggregate Reporting: On" : "No rua=", cls: dmLower.includes("rua=") ? "ok" : "warn" }
+      ];
+      document.getElementById("auth-pills").innerHTML = apills.map((p) => `<span class="pill ${p.cls}">${esc(p.label)}</span>`).join("");
+      document.getElementById("auth-findings").innerHTML = findings.map((f) => `<li>${esc(f)}</li>`).join("");
+    }
+
+    spfInput.addEventListener("input", analyzeAuthLab);
+    dmarcInput.addEventListener("input", analyzeAuthLab);
+    document.querySelectorAll(".auth-preset").forEach((b) => {
+      b.addEventListener("click", () => {
+        spfInput.value = b.dataset.spf;
+        dmarcInput.value = b.dataset.dmarc;
+        analyzeAuthLab();
+      });
+    });
+    document.getElementById("fix-spf-all").addEventListener("click", () => {
+      spfInput.value = spfInput.value.replace(/[+?~]all\b/gi, "-all");
+      analyzeAuthLab();
+    });
+    document.getElementById("fix-dmarc-reject").addEventListener("click", () => {
+      dmarcInput.value = dmarcInput.value
+        .replace(/\bp=(none|quarantine)\b/gi, "p=reject")
+        .replace(/\badkim=r\b/gi, "adkim=s")
+        .replace(/\baspf=r\b/gi, "aspf=s");
+      analyzeAuthLab();
+    });
+    document.getElementById("fix-dmarc-rua").addEventListener("click", () => {
+      if (!/rua=/i.test(dmarcInput.value)) {
+        dmarcInput.value = dmarcInput.value.replace(/;?\s*$/, "; rua=mailto:dmarc@example.com");
+      }
+      analyzeAuthLab();
+    });
+    analyzeAuthLab();
+
+    // ---------------- LAB 3: LOOKALIKE THREAT GENERATOR ----------------
+    const brandInput = document.getElementById("brand-input");
+    const LOOKALIKE_HOMOGLYPHS = { a: "\u0430", e: "\u0435", o: "\u043e", i: "\u0456", c: "\u0441", p: "\u0440" };
+
+    function renderLookalikes() {
+      const raw = brandInput.value.trim().toLowerCase() || "example.com";
+      const dot = raw.indexOf(".");
+      const stem = dot > 0 ? raw.slice(0, dot) : raw;
+      const tld = dot > 0 ? raw.slice(dot) : ".com";
+      const rows = [];
+      const seen = new Set([raw]);
+
+      function pushCand(domain, tech, riskCls, riskLbl) {
+        if (seen.has(domain) || rows.length >= 10) return;
+        seen.add(domain);
+        rows.push({ domain, tech, dist: damerau(raw, domain), riskCls, riskLbl });
+      }
+
+      // 1. Homoglyph substitution
+      for (let i = 0; i < stem.length; i++) {
+        if (LOOKALIKE_HOMOGLYPHS[stem[i]]) {
+          const mut = stem.slice(0, i) + LOOKALIKE_HOMOGLYPHS[stem[i]] + stem.slice(i + 1) + tld;
+          pushCand(mut, "Cyrillic Homoglyph (IDN)", "bad", "High (Visual Spoof)");
+          break;
+        }
+      }
+      // 2. Character omission
+      if (stem.length > 3) pushCand(stem.slice(0, 2) + stem.slice(3) + tld, "Character Omission", "warn", "Medium (Typo)");
+      // 3. Adjacent transposition
+      if (stem.length > 3) pushCand(stem[0] + stem[2] + stem[1] + stem.slice(3) + tld, "Adjacent Transposition", "warn", "Medium (Typo)");
+      // 4. Digit lookalike (l->1, o->0)
+      if (stem.includes("i") || stem.includes("l") || stem.includes("o")) {
+        pushCand(stem.replace("l", "1").replace("i", "1").replace("o", "0") + tld, "Numeric Substitution", "bad", "High (Lookalike)");
+      }
+      // 5. Hyphenation & auth-themed prefix
+      pushCand(stem + "-security" + tld, "Combo-Squatting", "bad", "High (Phishing)");
+      pushCand("mail-" + stem + tld, "Prefix Combo-Squat", "warn", "Medium (Phishing)");
+      // 6. Common TLD swaps
+      [".co", ".net", ".io", ".org"].forEach((alt) => {
+        if (alt !== tld) pushCand(stem + alt, "TLD Swap", "warn", "Medium (Lookalike)");
+      });
+
+      document.getElementById("lookalike-tbody").innerHTML = rows
+        .map((r) => `<tr><td><code>${esc(r.domain)}</code></td><td>${esc(r.tech)}</td><td>${r.dist}</td><td><span class="pill ${r.riskCls}">${esc(r.riskLbl)}</span></td></tr>`)
+        .join("");
+    }
+    brandInput.addEventListener("input", renderLookalikes);
+    document.querySelectorAll(".brand-preset").forEach((b) => {
+      b.addEventListener("click", () => {
+        brandInput.value = b.dataset.domain;
+        renderLookalikes();
+      });
+    });
+    renderLookalikes();
+
+    // ---------------- SCORING WEIGHT SIMULATOR ----------------
+    const simInputs = {
+      email: { el: document.getElementById("w-email"), lbl: document.getElementById("wv-email"), score: 92 },
+      domain: { el: document.getElementById("w-domain"), lbl: document.getElementById("wv-domain"), score: 88 },
+      ip: { el: document.getElementById("w-ip"), lbl: document.getElementById("wv-ip"), score: 84 },
+      auth: { el: document.getElementById("w-auth"), lbl: document.getElementById("wv-auth"), score: 60 },
+      threat: { el: document.getElementById("w-threat"), lbl: document.getElementById("wv-threat"), score: 95 }
+    };
+    const dropIp = document.getElementById("drop-ip");
+    const dropThreat = document.getElementById("drop-threat");
+
+    function updateSim() {
+      let totalW = 0, weightedSum = 0, availableW = 0;
+      for (const [k, item] of Object.entries(simInputs)) {
+        const w = Number(item.el.value);
+        item.lbl.textContent = w + "%";
+        totalW += w;
+        const missing = (k === "ip" && dropIp.checked) || (k === "threat" && dropThreat.checked);
+        if (!missing && w > 0) {
+          weightedSum += w * item.score;
+          availableW += w;
+        }
+      }
+      const overall = availableW > 0 ? Math.round(weightedSum / availableW) : 100;
+      const conf = totalW > 0 ? Math.max(0.2, availableW / totalW) : 0.2;
+      const el = document.getElementById("sim-overall");
+      el.textContent = String(overall);
+      el.style.color = overall >= 80 ? "#34d399" : overall >= 50 ? "#fbbf24" : "#f87171";
+      document.getElementById("sim-conf").textContent = conf.toFixed(2);
+      const missingCount = (dropIp.checked ? 1 : 0) + (dropThreat.checked ? 1 : 0);
+      document.getElementById("sim-explain").textContent =
+        missingCount === 0
+          ? `All 5 scoring categories contributed (${availableW} total weight units). Weakest pillar: Email Auth (60).`
+          : `${missingCount} upstream source(s) unavailable — excluded from score calculation so missing intel drops confidence to ${conf.toFixed(2)} instead of falsely penalizing the target.`;
+    }
+    Object.values(simInputs).forEach((s) => s.el.addEventListener("input", updateSim));
+    dropIp.addEventListener("change", updateSim);
+    dropThreat.addEventListener("change", updateSim);
+    document.querySelectorAll(".weight-preset").forEach((b) => {
+      b.addEventListener("click", () => {
+        const vals = b.dataset.w.split(",").map(Number);
+        [simInputs.email.el.value, simInputs.domain.el.value, simInputs.ip.el.value, simInputs.auth.el.value, simInputs.threat.el.value] = vals;
+        updateSim();
+      });
+    });
+    updateSim();
+
+    // ---------------- ARCHITECTURE EXPLORER ----------------
+    const ARCH_DATA = {
+      delivery: {
+        title: "1. Delivery Surfaces & Cross-Language ABI",
+        desc: "Zero-dependency Cobra CLI (JSON/YAML/CSV/CI exit codes), hardened Chi HTTP API + HTMX UI with CSP/CSRF/Argon2id/JWT, background drift worker, and cmd/cshared exposing a C-compatible shared library for Python, Node.js, Rust, Java, Ruby, C#, C/C++, and PHP.",
+        tags: ["cmd/cli", "cmd/api", "cmd/worker", "cmd/cshared", "docs/openapi.yaml"]
+      },
+      services: {
+        title: "2. Application & Security Services",
+        desc: "Implements organization-scoped RBAC, continuous domain snapshot diffing (SHA-256 over canonical DNS state), XXE-hardened RFC 7489 DMARC XML parsing, lookalike brand threat generation, and HMAC-SHA256 webhook/Slack/SMTP alerting.",
+        tags: ["internal/auth (Argon2id)", "internal/monitoring", "internal/dmarc (No XXE)", "internal/notifications"]
+      },
+      storage: {
+        title: "3. Pluggable Persistence & Caching",
+        desc: "Clean Cache and Storage interfaces swap effortlessly between zero-DB in-memory mode, Redis TTL caching, and multi-tenant PostgreSQL (21 normalized tables via pgx/v5). Email history hashes addresses via HMAC-SHA256 rather than storing plaintext PII.",
+        tags: ["pgx/v5 (21 tables)", "adapters/cache/redis", "HMAC-SHA256 Privacy"]
+      },
+      core: {
+        title: "4. Standalone Go Core Engine (pkg/mailsentinel)",
+        desc: "Thread-safe Scanner with bounded goroutine concurrency, RFC syntax + NFC/IDNA + homoglyph + Damerau-Levenshtein analysis, recursive 10-lookup SPF evaluator, DKIM RSA/Ed25519 checks, DMARC/BIMI/MTA-STS/TLS-RPT, SSRF-safe IANA RDAP, and circuit-broken threat adapters.",
+        tags: ["Zero DB Mandatory", "Connect-Time SSRF Guard", "miekg/dns", "Explainable 0–100 Score"]
+      }
+    };
+    function showArch(key) {
+      const d = ARCH_DATA[key];
+      document.getElementById("arch-title").textContent = d.title;
+      document.getElementById("arch-desc").textContent = d.desc;
+      document.getElementById("arch-tags").innerHTML = d.tags.map((t) => `<span class="pill ok">${esc(t)}</span>`).join("");
+      document.querySelectorAll(".arch-layer").forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.layer === key)));
+    }
+    document.querySelectorAll(".arch-layer").forEach((el) => el.addEventListener("click", () => showArch(el.dataset.layer)));
+    showArch("delivery");
+
+    // ---------------- SDK CODE SWITCHER ----------------
     const snippets = {
       go: `go get github.com/meetsoni15/mailsentinel/pkg/mailsentinel@v0.1.3
 
@@ -640,17 +1193,17 @@ cp .env.example .env
 docker compose up -d --build`
     };
     const codeEl = document.getElementById("code-sample");
-    const buttons = document.querySelectorAll(".tab-btn");
+    const tabBtns = document.querySelectorAll(".tab-btn");
     const copyBtn = document.getElementById("copy-code");
-    let current = "go";
+    let currentLang = "go";
     function selectLang(lang) {
-      current = lang;
+      currentLang = lang;
       codeEl.textContent = snippets[lang];
-      buttons.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.lang === lang)));
+      tabBtns.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.lang === lang)));
     }
-    buttons.forEach((b) => b.addEventListener("click", () => selectLang(b.dataset.lang)));
+    tabBtns.forEach((b) => b.addEventListener("click", () => selectLang(b.dataset.lang)));
     copyBtn.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(snippets[current]);
+      await navigator.clipboard.writeText(snippets[currentLang]);
       copyBtn.textContent = "Copied!";
       setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
     });

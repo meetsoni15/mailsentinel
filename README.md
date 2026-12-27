@@ -403,7 +403,8 @@ go build -o bin/mailsentinel-worker ./cmd/worker
 
 | Guide | Topic |
 |---|---|
-| [**Official Site & Live Docs**](https://mailsentinel.meetsoni.me) | Interactive overview & quickstart (`mailsentinel.meetsoni.me`) |
+| [**Official Site & Live Docs**](https://mailsentinel.meetsoni.me) | Interactive labs (`mailsentinel.meetsoni.me`) &amp; [Engineering Blog (`blog.html`)](https://mailsentinel.meetsoni.me/blog.html) |
+| [**Medium Engineering Article**](docs/blog-medium.md) | End-to-end architecture deep dive (copy-ready for Medium) |
 | [**Installation**](docs/installation.md) & [**Quick Start**](docs/quickstart.md) | Binary downloads, SDK setup, and 5-minute SaaS startup |
 | [**Architecture**](docs/architecture.md) & [**Database Schema**](docs/database.md) | Layer design, ER diagram, and 21 PostgreSQL tables/migrations |
 | [**Go Library Guide**](docs/library-guide.md) & [**Multi-Language SDKs**](sdks/README.md) | Standalone Go API options and FFI packages across 9 languages |
